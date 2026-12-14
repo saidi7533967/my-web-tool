@@ -1003,7 +1003,8 @@ renderStats();
 
 /* ===== Google Drive 整合 ===== */
 const GDRIVE_CLIENT_ID = '427766968382-le9tpgt178o0r0hn52dh1ljt6r90imqc.apps.googleusercontent.com';
-const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
+const GDRIVE_TOKEN_KEY = 'gdrive_token_cache';
 let gdriveTokenClient = null;
 let gdriveAccessToken = null;
 
@@ -1023,6 +1024,55 @@ function gdriveShowLoggedOut() {
   document.getElementById('gdriveLoggedIn').style.display = 'none';
 }
 
+/* 儲存 token 到 sessionStorage（分頁關閉即清除） */
+function gdriveCacheToken(token, expiresIn) {
+  try {
+    sessionStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({
+      token: token,
+      expiresAt: Date.now() + (expiresIn || 3600) * 1000
+    }));
+  } catch(e) {}
+}
+
+/* 從 sessionStorage 讀取未過期的 token */
+function gdriveGetCachedToken() {
+  try {
+    const raw = sessionStorage.getItem(GDRIVE_TOKEN_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (data.expiresAt && Date.now() < data.expiresAt) return data.token;
+    sessionStorage.removeItem(GDRIVE_TOKEN_KEY);
+    return null;
+  } catch(e) { return null; }
+}
+
+/* 驗證 token 是否仍有效，回傳 email 或 null */
+async function gdriveVerifyToken(token) {
+  try {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (!res.ok) return null;
+    const u = await res.json();
+    return u.email || '';
+  } catch(e) { return null; }
+}
+
+/* 頁面載入時自動恢復登入 */
+async function gdriveAutoRestore() {
+  const cached = gdriveGetCachedToken();
+  if (!cached) return;
+  gdriveAccessToken = cached;
+  const email = await gdriveVerifyToken(cached);
+  if (email !== null) {
+    gdriveShowLoggedIn(email);
+    gdriveSetStatus('✅ 已登入（自動恢復）', '#34a853');
+  } else {
+    gdriveAccessToken = null;
+    sessionStorage.removeItem(GDRIVE_TOKEN_KEY);
+  }
+}
+
 function gdriveLogin() {
   if (!window.google || !google.accounts) {
     alert('Google Identity Services 載入中，請稍後再試');
@@ -1034,7 +1084,7 @@ function gdriveLogin() {
     callback: (resp) => {
       if (resp.error) { gdriveSetStatus('登入失敗：' + resp.error, '#c00'); return; }
       gdriveAccessToken = resp.access_token;
-      // 取得使用者 email
+      gdriveCacheToken(resp.access_token, resp.expires_in);
       fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: 'Bearer ' + gdriveAccessToken }
       }).then(r => r.json()).then(u => {
@@ -1052,6 +1102,7 @@ function gdriveLogin() {
 function gdriveLogout() {
   if (gdriveAccessToken) google.accounts.oauth2.revoke(gdriveAccessToken);
   gdriveAccessToken = null;
+  sessionStorage.removeItem(GDRIVE_TOKEN_KEY);
   gdriveShowLoggedOut();
   gdriveSetStatus('已登出', '#666');
 }
@@ -1113,26 +1164,69 @@ async function gdriveDownloadFile(fileId) {
   return res.blob();
 }
 
-/* --- 匯出到雲端 --- */
+/* 列出所有資料夾 */
+async function gdriveListFolders() {
+  const q = encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const res = await gdriveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=name&pageSize=200&fields=files(id,name)`);
+  const data = await res.json();
+  return data.files || [];
+}
+
+/* 建立新資料夾 */
+async function gdriveCreateFolder(name) {
+  const res = await gdriveFetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder' })
+  });
+  const data = await res.json();
+  return data.id;
+}
+
+/* --- 匯出到雲端（可選資料夾） --- */
 async function gdriveExportToFolder() {
   if (!gdriveAccessToken) { alert('請先登入 Google'); return; }
-  gdriveSetStatus('⏳ 正在產生 Excel…', '#666');
+  gdriveSetStatus('⏳ 正在讀取資料夾列表…', '#666');
   try {
-    // 用现有的 exportExcelAll 逻辑产生 xlsx blob
+    const folders = await gdriveListFolders();
+    let menuText = '請選擇要存放到哪個資料夾：\n\n';
+    menuText += '1. 📁 我的雲端硬碟（根目錄）\n';
+    folders.forEach((f, i) => { menuText += `${i + 2}. 📂 ${f.name}\n`; });
+    menuText += `${folders.length + 2}. ➕ 新建資料夾…\n\n請輸入編號：`;
+
+    const choice = prompt(menuText, '1');
+    if (!choice) return;
+
+    let targetFolderId = 'root';
+    let folderLabel = '我的雲端硬碟';
+    const num = parseInt(choice, 10);
+    if (num === 1) {
+      /* root */
+    } else if (num >= 2 && num <= folders.length + 1) {
+      targetFolderId = folders[num - 2].id;
+      folderLabel = folders[num - 2].name;
+    } else if (num === folders.length + 2) {
+      const newName = prompt('請輸入新資料夾名稱：', '咪醬日韓代購小舖');
+      if (!newName || !newName.trim()) return;
+      gdriveSetStatus('⏳ 正在建立資料夾…', '#666');
+      targetFolderId = await gdriveCreateFolder(newName.trim());
+      folderLabel = newName.trim();
+    } else {
+      gdriveSetStatus('無效的編號', '#c00'); return;
+    }
+
+    gdriveSetStatus('⏳ 正在產生 Excel…', '#666');
     const wb = XLSX.utils.book_new();
     const d = new Date();
     const p = n => String(n).padStart(2, '0');
     const ts = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
 
-    // 買家工作表
     const buyerRows = buyers.map((b, i) => ({ '#': i + 1, '姓名': b.name || '', '電話': b.phone || '' }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(buyerRows), '買家');
 
-    // 商品工作表
     const prodRows = products.map((pr, i) => ({ '#': i + 1, '名稱': pr.name || '', '單價': pr.price || 0, '庫存數量': pr.stock != null ? pr.stock : 0 }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows), '商品');
 
-    // 訂單工作表
     const orderRows = orders.map((o, i) => ({
       '#': i + 1, '買家': o.buyerName || '', '商品': o.productName || '',
       '數量': o.qty || 1, '下單時間': o.date || '', '狀態': o.shipped ? '已出貨' : '待交貨'
@@ -1144,38 +1238,32 @@ async function gdriveExportToFolder() {
     const fileName = `咪醬日韓代購小舖_${ts}.xlsx`;
 
     gdriveSetStatus('⏳ 正在上傳到雲端…', '#666');
-    const folderId = await gdriveGetOrCreateFolder('咪醬日韓代購小舖');
-    await gdriveUploadFile(folderId, fileName, blob);
+    await gdriveUploadFile(targetFolderId, fileName, blob);
 
-    gdriveSetStatus(`✅ 已匯出「${fileName}」到雲端資料夾「咪醬日韓代購小舖」`, '#34a853');
+    gdriveSetStatus(`✅ 已匯出「${fileName}」到「${folderLabel}」`, '#34a853');
   } catch (err) {
     gdriveSetStatus('❌ 匯出失敗：' + err.message, '#c00');
   }
 }
 
-/* --- 從雲端匯入 --- */
+/* --- 從雲端匯入（可浏览所有 .xlsx） --- */
 async function gdriveImportFromDrive() {
   if (!gdriveAccessToken) { alert('請先登入 Google'); return; }
   gdriveSetStatus('⏳ 正在讀取雲端檔案列表…', '#666');
   try {
     const files = await gdriveListXlsxFiles();
     if (files.length === 0) {
-      gdriveSetStatus('找不到任何 .xlsx 檔案', '#c00');
+      gdriveSetStatus('找不到任何 .xlsx 檔案（請確認 Drive 中有 .xlsx 檔案）', '#c00');
       return;
     }
 
-    // 建立選擇對話框
-    let optionsHtml = files.map((f, i) =>
-      `<option value="${f.id}">${f.name}（${new Date(f.modifiedTime).toLocaleString('zh-TW')}）</option>`
-    ).join('');
+    let menuText = '請輸入要匯入的檔案編號：\n\n';
+    files.forEach((f, i) => { menuText += `${i + 1}. ${f.name}\n`; });
+    menuText += '\n（輸入數字）';
 
-    const choice = prompt(
-      '請輸入要匯入的檔案編號：\n\n' +
-      files.map((f, i) => `${i + 1}. ${f.name}`).join('\n') +
-      '\n\n（輸入數字）'
-    );
+    const choice = prompt(menuText, '1');
     if (!choice) return;
-    const idx = parseInt(choice) - 1;
+    const idx = parseInt(choice, 10) - 1;
     if (isNaN(idx) || idx < 0 || idx >= files.length) { gdriveSetStatus('無效的編號', '#c00'); return; }
 
     const selectedFile = files[idx];
@@ -1184,7 +1272,6 @@ async function gdriveImportFromDrive() {
     const buf = await blob.arrayBuffer();
     const wb = XLSX.read(buf, { type: 'array' });
 
-    // 解析並匯入資料
     let imported = { buyers: 0, products: 0, orders: 0 };
 
     if (wb.SheetNames.includes('買家')) {
@@ -1230,6 +1317,9 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW 註冊失敗：', err));
   });
 }
+
+/* ===== 頁面載入時自動恢復 Google Drive 登入 ===== */
+window.addEventListener('load', () => { gdriveAutoRestore(); });
 </script>
 </body>
 </html>

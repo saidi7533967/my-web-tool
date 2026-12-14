@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#4a90d9"/>
+  <!-- 耳朵 -->
+  <polygon points="120,200 170,90 230,180" fill="#ffffff"/>
+  <polygon points="392,200 342,90 282,180" fill="#ffffff"/>
+  <polygon points="140,190 172,115 215,178" fill="#f8c8d8"/>
+  <polygon points="372,190 340,115 297,178" fill="#f8c8d8"/>
+  <!-- 臉 -->
+  <ellipse cx="256" cy="300" rx="170" ry="150" fill="#ffffff"/>
+  <!-- 眼睛 -->
+  <ellipse cx="200" cy="270" rx="18" ry="24" fill="#2c3e50"/>
+  <ellipse cx="312" cy="270" rx="18" ry="24" fill="#2c3e50"/>
+  <circle cx="206" cy="262" r="6" fill="#ffffff"/>
+  <circle cx="318" cy="262" r="6" fill="#ffffff"/>
+  <!-- 鼻子 -->
+  <polygon points="246,310 266,310 256,326" fill="#e77c9a"/>
+  <!-- 嘴巴 -->
+  <path d="M256 326 Q240 348 222 338" stroke="#2c3e50" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M256 326 Q272 348 290 338" stroke="#2c3e50" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <!-- 鬍鬚 -->
+  <line x1="90" y1="290" x2="160" y2="298" stroke="#95a5a6" stroke-width="5" stroke-linecap="round"/>
+  <line x1="88" y1="320" x2="158" y2="316" stroke="#95a5a6" stroke-width="5" stroke-linecap="round"/>
+  <line x1="422" y1="290" x2="352" y2="298" stroke="#95a5a6" stroke-width="5" stroke-linecap="round"/>
+  <line x1="424" y1="320" x2="354" y2="316" stroke="#95a5a6" stroke-width="5" stroke-linecap="round"/>
+</svg>

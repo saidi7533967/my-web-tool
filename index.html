@@ -1066,6 +1066,13 @@ async function gdriveAutoRestore() {
   const email = await gdriveVerifyToken(cached);
   if (email !== null) {
     gdriveShowLoggedIn(email);
+    /* 確保資料夾 ID 存在 */
+    if (!localStorage.getItem('gdrive_folder_id')) {
+      try {
+        const folderId = await gdriveGetOrCreateFolder('咪醬日韓代購小舖');
+        localStorage.setItem('gdrive_folder_id', folderId);
+      } catch(e) {}
+    }
     gdriveSetStatus('✅ 已登入', '#34a853');
   } else {
     /* token 過期或無效，嘗試用 GIS silent refresh */
@@ -1112,19 +1119,25 @@ function gdriveLogin() {
   gdriveTokenClient = google.accounts.oauth2.initTokenClient({
     client_id: GDRIVE_CLIENT_ID,
     scope: GDRIVE_SCOPE,
-    callback: (resp) => {
+    callback: async (resp) => {
       if (resp.error) { gdriveSetStatus('登入失敗：' + resp.error, '#c00'); return; }
       gdriveAccessToken = resp.access_token;
       gdriveCacheToken(resp.access_token, resp.expires_in);
-      fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: 'Bearer ' + gdriveAccessToken }
-      }).then(r => r.json()).then(u => {
-        gdriveShowLoggedIn(u.email);
-        gdriveSetStatus('✅ 已登入，可以開始使用雲端硬碟功能', '#34a853');
-      }).catch(() => {
+      try {
+        const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + gdriveAccessToken }
+        });
+        const user = await userRes.json();
+        gdriveShowLoggedIn(user.email || '');
+        /* 登入成功後自動建立或找到专属資料夾 */
+        gdriveSetStatus('⏳ 正在初始化雲端資料夾…', '#666');
+        const folderId = await gdriveGetOrCreateFolder('咪醬日韓代購小舖');
+        localStorage.setItem('gdrive_folder_id', folderId);
+        gdriveSetStatus('✅ 已登入，資料夾「咪醬日韓代購小舖」已就緒', '#34a853');
+      } catch(e) {
         gdriveShowLoggedIn('');
         gdriveSetStatus('✅ 已登入', '#34a853');
-      });
+      }
     }
   });
   gdriveTokenClient.requestAccessToken();
@@ -1214,39 +1227,18 @@ async function gdriveCreateFolder(name) {
   return data.id;
 }
 
-/* --- 匯出到雲端（可選資料夾） --- */
+/* --- 匯出到雲端（固定存到「咪醬日韓代購小舖」資料夾） --- */
 async function gdriveExportToFolder() {
   if (!gdriveAccessToken) { alert('請先登入 Google'); return; }
-  gdriveSetStatus('⏳ 正在讀取資料夾列表…', '#666');
+  gdriveSetStatus('⏳ 正在產生 Excel…', '#666');
   try {
-    const folders = await gdriveListFolders();
-    let menuText = '請選擇要存放到哪個資料夾：\n\n';
-    menuText += '1. 📁 我的雲端硬碟（根目錄）\n';
-    folders.forEach((f, i) => { menuText += `${i + 2}. 📂 ${f.name}\n`; });
-    menuText += `${folders.length + 2}. ➕ 新建資料夾…\n\n請輸入編號：`;
-
-    const choice = prompt(menuText, '1');
-    if (!choice) return;
-
-    let targetFolderId = 'root';
-    let folderLabel = '我的雲端硬碟';
-    const num = parseInt(choice, 10);
-    if (num === 1) {
-      /* root */
-    } else if (num >= 2 && num <= folders.length + 1) {
-      targetFolderId = folders[num - 2].id;
-      folderLabel = folders[num - 2].name;
-    } else if (num === folders.length + 2) {
-      const newName = prompt('請輸入新資料夾名稱：', '咪醬日韓代購小舖');
-      if (!newName || !newName.trim()) return;
-      gdriveSetStatus('⏳ 正在建立資料夾…', '#666');
-      targetFolderId = await gdriveCreateFolder(newName.trim());
-      folderLabel = newName.trim();
-    } else {
-      gdriveSetStatus('無效的編號', '#c00'); return;
+    /* 取得或建立資料夾 */
+    let folderId = localStorage.getItem('gdrive_folder_id');
+    if (!folderId) {
+      folderId = await gdriveGetOrCreateFolder('咪醬日韓代購小舖');
+      localStorage.setItem('gdrive_folder_id', folderId);
     }
 
-    gdriveSetStatus('⏳ 正在產生 Excel…', '#666');
     const wb = XLSX.utils.book_new();
     const d = new Date();
     const p = n => String(n).padStart(2, '0');
@@ -1269,22 +1261,34 @@ async function gdriveExportToFolder() {
     const fileName = `咪醬日韓代購小舖_${ts}.xlsx`;
 
     gdriveSetStatus('⏳ 正在上傳到雲端…', '#666');
-    await gdriveUploadFile(targetFolderId, fileName, blob);
+    await gdriveUploadFile(folderId, fileName, blob);
 
-    gdriveSetStatus(`✅ 已匯出「${fileName}」到「${folderLabel}」`, '#34a853');
+    gdriveSetStatus(`✅ 已匯出「${fileName}」到資料夾「咪醬日韓代購小舖」`, '#34a853');
   } catch (err) {
     gdriveSetStatus('❌ 匯出失敗：' + err.message, '#c00');
   }
 }
 
-/* --- 從雲端匯入（可浏览所有 .xlsx） --- */
+/* --- 從雲端匯入（只讀取「咪醬日韓代購小舖」資料夾內的 .xlsx） --- */
 async function gdriveImportFromDrive() {
   if (!gdriveAccessToken) { alert('請先登入 Google'); return; }
   gdriveSetStatus('⏳ 正在讀取雲端檔案列表…', '#666');
   try {
-    const files = await gdriveListXlsxFiles();
+    /* 取得資料夾 ID */
+    let folderId = localStorage.getItem('gdrive_folder_id');
+    if (!folderId) {
+      folderId = await gdriveGetOrCreateFolder('咪醬日韓代購小舖');
+      localStorage.setItem('gdrive_folder_id', folderId);
+    }
+
+    /* 只列出該資料夾內的 .xlsx */
+    const q = encodeURIComponent(`'${folderId}' in parents and name contains '.xlsx' and trashed=false`);
+    const res = await gdriveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&pageSize=100&fields=files(id,name,modifiedTime)`);
+    const data = await res.json();
+    const files = data.files || [];
+
     if (files.length === 0) {
-      gdriveSetStatus('找不到任何 .xlsx 檔案（請確認 Drive 中有 .xlsx 檔案）', '#c00');
+      gdriveSetStatus('「咪醬日韓代購小舖」資料夾內沒有 .xlsx 檔案', '#c00');
       return;
     }
 

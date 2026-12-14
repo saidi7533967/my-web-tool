@@ -2,7 +2,7 @@
 const CACHE_NAME = 'mijang-shop-v1';
 const ASSETS = [
   './',
-  './seller-tool.html',
+  './index.html',
   './manifest.json',
   './icon.svg',
   './icon-192.png',

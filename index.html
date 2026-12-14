@@ -147,7 +147,7 @@
 </head>
 <body>
 <div class="container">
-  <h1>🐱 咪醬日韓代購小舖</h1>
+  <h1>🐱 咪醬日韓代購小舖 <button id="undoBtn" onclick="doUndo()" style="font-size:14px;padding:4px 12px;margin-left:12px;background:#ff9800;color:#fff;border:none;border-radius:6px;cursor:pointer;display:none;" title="撤銷上一步操作">↩️ 上一步</button></h1>
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="buyers">👥 買家管理</button>
@@ -387,6 +387,35 @@ let buyers   = store.load('st_buyers');
 let products = store.load('st_products');
 let orders   = store.load('st_orders');
 
+/* ===== Undo 系統 ===== */
+const UNDO_MAX = 20;
+let undoStack = [];
+
+function pushUndo(label) {
+  undoStack.push({
+    label: label,
+    buyers: JSON.parse(JSON.stringify(buyers)),
+    products: JSON.parse(JSON.stringify(products)),
+    orders: JSON.parse(JSON.stringify(orders))
+  });
+  if (undoStack.length > UNDO_MAX) undoStack.shift();
+  document.getElementById('undoBtn').style.display = 'inline-block';
+}
+
+function doUndo() {
+  if (undoStack.length === 0) return;
+  const snap = undoStack.pop();
+  buyers = snap.buyers;
+  products = snap.products;
+  orders = snap.orders;
+  store.save('st_buyers', buyers);
+  store.save('st_products', products);
+  store.save('st_orders', orders);
+  renderBuyers(); renderProducts(); renderOrders(); renderShipping(); renderStats();
+  if (undoStack.length === 0) document.getElementById('undoBtn').style.display = 'none';
+  alert('↩️ 已撤銷：' + snap.label);
+}
+
 /* ===== 分頁切換 ===== */
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -404,6 +433,7 @@ function addBuyer() {
   const phone   = document.getElementById('buyerPhone').value.trim();
   const address = document.getElementById('buyerAddress').value.trim();
   if (!name)  return alert('請輸入買家姓名');
+  pushUndo('新增買家「' + name + '」');
   buyers.push({ id: Date.now(), name, phone, address });
   store.save('st_buyers', buyers);
   document.getElementById('buyerName').value = '';
@@ -424,6 +454,7 @@ function editBuyer(id) {
   const address = prompt('修改地址（目前：' + (b.address || '未填寫') + '，留空代表清空）', b.address || '');
   if (address === null) return;
 
+  pushUndo('編輯買家「' + b.name + '」');
   b.name    = name.trim();
   b.phone   = phone.trim();
   b.address = address.trim();
@@ -433,7 +464,9 @@ function editBuyer(id) {
 }
 
 function delBuyer(id) {
+  const b = buyers.find(x => x.id === id);
   if (!confirm('確定刪除此買家？（已成立的訂單記錄會保留）')) return;
+  pushUndo('刪除買家「' + (b ? b.name : '') + '」');
   buyers = buyers.filter(b => b.id !== id);
   store.save('st_buyers', buyers);
   renderBuyers();
@@ -456,6 +489,7 @@ function addProduct() {
   const stock = parseInt(document.getElementById('prodStock').value, 10);
   if (!name) return alert('請輸入商品名稱');
   if (isNaN(stock) || stock < 0) return alert('庫存數量請填 0 以上的數字');
+  pushUndo('新增商品「' + name + '」');
   products.push({ id: Date.now(), name, price, stock });
   store.save('st_products', products);
   document.getElementById('prodName').value = '';
@@ -479,6 +513,7 @@ function editStock(id) {
   if (val === null) return;
   const n = parseInt(val, 10);
   if (isNaN(n) || n < 0) return alert('請輸入 0 以上的數字');
+  pushUndo('編輯庫存「' + p.name + '」');
   p.stock = n;
   store.save('st_products', products);
   renderProducts();
@@ -491,12 +526,15 @@ function editPrice(id) {
   if (val === null) return;
   const n = parseInt(val, 10);
   if (isNaN(n) || n < 0) return alert('請輸入 0 以上的數字');
+  pushUndo('編輯單價「' + p.name + '」');
   p.price = n;
   store.save('st_products', products);
   renderProducts();
 }
 function delProduct(id) {
+  const p = products.find(x => x.id === id);
   if (!confirm('確定刪除此商品？')) return;
+  pushUndo('刪除商品「' + (p ? p.name : '') + '」');
   products = products.filter(p => p.id !== id);
   store.save('st_products', products);
   renderProducts();
@@ -530,6 +568,7 @@ function addOrder() {
   if (!buyer || !prod) return alert('資料異常，請重新整理');
   if (qty > prod.stock) return alert(`「${prod.name}」庫存只剩 ${prod.stock}，無法購買 ${qty} 個`);
 
+  pushUndo('新增訂單「' + buyer.name + ' × ' + prod.name + '」');
   prod.stock -= qty;
   store.save('st_products', products);
 
@@ -557,6 +596,7 @@ function shipOrder(id) {
   if (!o || o.shipped) return;
   if (!confirm(`確定要將這筆訂單標記為已出貨？\n\n買家：${o.buyerName}\n商品：${o.productName} × ${o.qty}`)) return;
   if (!confirm('再次確認：按下「確定」後此訂單將移至出貨記錄。')) return;
+  pushUndo('標記已出貨「' + o.buyerName + ' × ' + o.productName + '」');
   o.shipped = true;
   o.shipDate = formatDate(new Date());
   store.save('st_orders', orders);
@@ -582,6 +622,10 @@ function editOrder(id) {
     if (diff > 0 && prod.stock < diff) {
       return alert(`「${prod.name}」庫存只剩 ${prod.stock}，無法再加購 ${diff} 個`);
     }
+  }
+
+  pushUndo('編輯訂單數量「' + o.buyerName + ' × ' + o.productName + '」');
+  if (prod) {
     prod.stock -= diff;                 // 加購扣库存、減量回補库存
     store.save('st_products', products);
   }
@@ -598,6 +642,7 @@ function delOrder(id) {
   if (!o) return;
   if (!confirm(`確定刪除這筆訂單？\n\n買家：${o.buyerName}\n商品：${o.productName} × ${o.qty}\n\n刪除後數量會回補到庫存。`)) return;
 
+  pushUndo('刪除訂單「' + o.buyerName + ' × ' + o.productName + '」');
   /* 刪除訂單時，把數量回補到對應商品的庫存 */
   const prod = products.find(p => p.name === o.productName);
   if (prod) {
@@ -727,6 +772,7 @@ function delShipped(id) {
   if (!o) return;
   if (!confirm(`確定刪除這筆出貨記錄？\n\n買家：${o.buyerName}\n商品：${o.productName} × ${o.qty}`)) return;
   if (!confirm('再次確認：刪除後無法復原。')) return;
+  pushUndo('刪除出貨記錄「' + o.buyerName + ' × ' + o.productName + '」');
   orders = orders.filter(x => x.id !== id);
   store.save('st_orders', orders);
   renderShipping();
@@ -738,6 +784,7 @@ function delAllShipped() {
   if (!count) return;
   if (!confirm(`確定刪除全部 ${count} 筆出貨記錄？`)) return;
   if (!confirm('再次確認：此操作無法復原。')) return;
+  pushUndo('全部刪除出貨記錄（' + count + ' 筆）');
   orders = orders.filter(o => !o.shipped);
   store.save('st_orders', orders);
   renderShipping();

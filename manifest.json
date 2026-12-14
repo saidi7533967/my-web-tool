@@ -3,7 +3,7 @@
   "short_name": "咪醬代購",
   "description": "買家管理、商品庫存與訂單記錄的離線工具",
   "lang": "zh-Hant",
-  "start_url": "./seller-tool.html",
+  "start_url": "./index.html.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

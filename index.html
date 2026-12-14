@@ -1024,24 +1024,24 @@ function gdriveShowLoggedOut() {
   document.getElementById('gdriveLoggedIn').style.display = 'none';
 }
 
-/* 儲存 token 到 sessionStorage（分頁關閉即清除） */
+/* 儲存 token 到 localStorage（跨重整、跨分頁保持） */
 function gdriveCacheToken(token, expiresIn) {
   try {
-    sessionStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({
+    localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({
       token: token,
       expiresAt: Date.now() + (expiresIn || 3600) * 1000
     }));
   } catch(e) {}
 }
 
-/* 從 sessionStorage 讀取未過期的 token */
+/* 從 localStorage 讀取未過期的 token */
 function gdriveGetCachedToken() {
   try {
-    const raw = sessionStorage.getItem(GDRIVE_TOKEN_KEY);
+    const raw = localStorage.getItem(GDRIVE_TOKEN_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
     if (data.expiresAt && Date.now() < data.expiresAt) return data.token;
-    sessionStorage.removeItem(GDRIVE_TOKEN_KEY);
+    localStorage.removeItem(GDRIVE_TOKEN_KEY);
     return null;
   } catch(e) { return null; }
 }
@@ -1066,11 +1066,42 @@ async function gdriveAutoRestore() {
   const email = await gdriveVerifyToken(cached);
   if (email !== null) {
     gdriveShowLoggedIn(email);
-    gdriveSetStatus('✅ 已登入（自動恢復）', '#34a853');
+    gdriveSetStatus('✅ 已登入', '#34a853');
   } else {
+    /* token 過期或無效，嘗試用 GIS silent refresh */
     gdriveAccessToken = null;
-    sessionStorage.removeItem(GDRIVE_TOKEN_KEY);
+    localStorage.removeItem(GDRIVE_TOKEN_KEY);
+    gdriveSilentRefresh();
   }
+}
+
+/* GIS silent refresh：不彈窗，背景尝试取得新 token */
+function gdriveSilentRefresh() {
+  if (!window.google || !google.accounts) return;
+  try {
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: GDRIVE_CLIENT_ID,
+      scope: GDRIVE_SCOPE,
+      prompt: '',  /* silent — 不彈授權視窗 */
+      callback: (resp) => {
+        if (resp.access_token) {
+          gdriveAccessToken = resp.access_token;
+          gdriveCacheToken(resp.access_token, resp.expires_in);
+          fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: 'Bearer ' + gdriveAccessToken }
+          }).then(r => r.json()).then(u => {
+            gdriveShowLoggedIn(u.email);
+            gdriveSetStatus('✅ 已登入（自動續期）', '#34a853');
+          }).catch(() => {
+            gdriveShowLoggedIn('');
+            gdriveSetStatus('✅ 已登入', '#34a853');
+          });
+        }
+        /* silent refresh 失敗就保持未登入狀態，使用者手動點登入即可 */
+      }
+    });
+    client.requestAccessToken();
+  } catch(e) {}
 }
 
 function gdriveLogin() {
@@ -1102,7 +1133,7 @@ function gdriveLogin() {
 function gdriveLogout() {
   if (gdriveAccessToken) google.accounts.oauth2.revoke(gdriveAccessToken);
   gdriveAccessToken = null;
-  sessionStorage.removeItem(GDRIVE_TOKEN_KEY);
+  localStorage.removeItem(GDRIVE_TOKEN_KEY);
   gdriveShowLoggedOut();
   gdriveSetStatus('已登出', '#666');
 }

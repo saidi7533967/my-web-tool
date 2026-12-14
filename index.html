@@ -153,7 +153,8 @@
     <button class="tab-btn active" data-tab="buyers">👥 買家管理</button>
     <button class="tab-btn" data-tab="products">📦 商品庫存</button>
     <button class="tab-btn" data-tab="orders">📝 訂單記錄</button>
-    <button class="tab-btn" data-tab="shipping">📤 售出記錄</button>
+    <button class="tab-btn" data-tab="lookup">🔍 買家查詢</button>
+    <button class="tab-btn" data-tab="shipping">📤 出貨記錄</button>
     <button class="tab-btn" data-tab="settings">⚙️ 設定</button>
   </div>
 
@@ -197,7 +198,11 @@
           <label>商品名稱</label>
           <input type="text" id="prodName" placeholder="例：手工香皂-薰衣草">
         </div>
-        <div>
+        <div style="max-width:120px">
+          <label>單價</label>
+          <input type="number" id="prodPrice" min="0" step="1" value="0" placeholder="0">
+        </div>
+        <div style="max-width:120px">
           <label>初始庫存數量</label>
           <input type="number" id="prodStock" min="0" value="0">
         </div>
@@ -208,7 +213,7 @@
     <div class="card">
       <h2>商品清單（可手動調整庫存）</h2>
       <table>
-        <thead><tr><th style="width:40px">#</th><th>商品名稱</th><th style="width:150px">目前庫存</th><th style="width:260px">操作</th></tr></thead>
+        <thead><tr><th style="width:40px">#</th><th>商品名稱</th><th style="width:100px">單價</th><th style="width:150px">目前庫存</th><th style="width:260px">操作</th></tr></thead>
         <tbody id="prodTable"></tbody>
       </table>
       <div class="empty-msg" id="prodEmpty">目前沒有商品資料</div>
@@ -248,45 +253,54 @@
         </select>
       </div>
       <table>
-        <thead><tr><th style="width:40px">#</th><th style="width:170px">購買日期</th><th style="width:90px">買家</th><th>商品明細</th><th style="width:80px">狀態</th><th style="width:200px">操作</th></tr></thead>
+        <thead><tr><th style="width:40px">#</th><th style="width:170px">購買日期</th><th style="width:90px">買家</th><th>商品明細</th><th style="width:80px">總價</th><th style="width:80px">狀態</th><th style="width:200px">操作</th></tr></thead>
         <tbody id="orderTable"></tbody>
       </table>
       <div class="empty-msg" id="orderEmpty">目前沒有訂單記錄</div>
     </div>
   </div>
 
-  <!-- ===== 售出記錄 ===== -->
+  <!-- ===== 出貨記錄 ===== -->
   <div class="panel" id="panel-shipping">
     <div class="card">
-      <h2>已售出訂單（依售出時間排列）</h2>
+      <h2>已出貨訂單（依出貨時間排列）</h2>
       <table>
-        <thead><tr><th style="width:40px">#</th><th>購買日期</th><th>售出日期</th><th>買家</th><th>電話</th><th>商品明細</th><th style="width:80px">操作</th></tr></thead>
+        <thead><tr><th style="width:40px">#</th><th>購買日期</th><th>出貨日期</th><th>買家</th><th>電話</th><th>商品明細</th><th style="width:80px">操作</th></tr></thead>
         <tbody id="shipTable"></tbody>
       </table>
-      <div class="empty-msg" id="shipEmpty">目前沒有已售出的訂單</div>
-      <button class="primary" id="delAllShipBtn" onclick="delAllShipped()" style="display:none">🗑 全部刪除售出記錄</button>
+      <div class="empty-msg" id="shipEmpty">目前沒有已出貨的訂單</div>
+      <button class="primary" id="delAllShipBtn" onclick="delAllShipped()" style="display:none">🗑 全部刪除出貨記錄</button>
+    </div>
+  </div>
+
+  <!-- ===== 買家查詢 ===== -->
+  <div class="panel" id="panel-lookup">
+    <div class="card">
+      <h2>買家消費查詢</h2>
+      <p style="font-size:14px;color:#65;margin-bottom:10px;">選擇買家姓名，查看其所有訂單明細與總計金額。</p>
+      <div style="margin-bottom:12px;">
+        <label>選擇買家</label>
+        <select id="lookupBuyer" onchange="renderLookup()" style="max-width:300px;">
+          <option value="">— 請選擇買家 —</option>
+        </select>
+      </div>
+      <div id="lookupResult" style="display:none;">
+        <table>
+          <thead><tr><th style="width:40px">#</th><th>購買日期</th><th>商品名稱</th><th style="width:60px">數量</th><th style="width:80px">單價</th><th style="width:90px">小計</th><th style="width:70px">狀態</th></tr></thead>
+          <tbody id="lookupTable"></tbody>
+          <tfoot><tr style="font-weight:bold;background:#f8f9fa;"><td colspan="5" style="text-align:right;">總計</td><td id="lookupTotal">$0</td><td></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="empty-msg" id="lookupEmpty" style="display:none;">此買家目前沒有訂單記錄</div>
     </div>
   </div>
 
   <!-- ===== 設定 ===== -->
   <div class="panel" id="panel-settings">
     <div class="card">
-      <h2>資料備份</h2>
-      <p style="font-size:14px;color:#666;margin-bottom:6px;">
-        將所有買家、商品、訂單記錄存成一個備份檔案；換裝置或清除瀏覽器／App 資料前，記得先匯出。
-        匯入備份會<strong>覆蓋</strong>目前的所有資料。
-      </p>
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        <button class="btn-sm btn-backup" onclick="exportBackup()">↑ 匯出備份</button>
-        <button class="btn-sm btn-backup" onclick="document.getElementById('importFile').click()">↓ 匯入還原</button>
-        <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
-      </div>
-    </div>
-
-    <div class="card">
       <h2>導出 Excel</h2>
       <p style="font-size:14px;color:#65;margin-bottom:6px;">
-        將所有資料整合導出一份 Excel 檔案（.xlsx），內含四個工作表分頁：買家清單、商品庫存、下訂記錄、售出記錄。
+        將所有資料整合導出一份 Excel 檔案（.xlsx），內含四個工作表分頁：買家清單、商品庫存、下訂記錄、出貨記錄。
         也可以匯入符合相同格式的 .xlsx 檔案來還原資料。
       </p>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
@@ -297,67 +311,7 @@
     </div>
 
     <div class="card">
-      <h2>☁️ Google 雲端同步</h2>
-      <p style="font-size:14px;color:#65;margin-bottom:8px;">
-        透過 Google Sheets（Apps Script）把資料同步到雲端，手機、平板、電腦都能共用同一份。
-        第一次使用請先貼上你的 Apps Script Web App 網址。
-      </p>
-      <div style="margin-bottom:10px;">
-        <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;">Apps Script 網址（Web App URL）</label>
-        <input type="url" id="gsUrl" placeholder="https://script.google.com/macros/s/xxxxx/exec"
-               style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;">
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-          <button class="btn-sm btn-backup" onclick="saveGsUrl()">💾 儲存網址</button>
-          <button class="btn-sm btn-backup" onclick="testGsConnection()">🔌 測試連線</button>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-sm btn-backup" id="gsPushBtn" onclick="pushToGoogle()" style="background:#34a853;color:#fff;">⬆ 上傳到 Google</button>
-        <button class="btn-sm btn-backup" id="gsPullBtn" onclick="pullFromGoogle()" style="background:#4285f4;color:#fff;">⬇ 從 Google 下載</button>
-      </div>
-      <p id="gsStatus" style="font-size:13px;margin-top:10px;color:#666;min-height:18px;"></p>
-      <details style="margin-top:10px;font-size:13px;color:#555;">
-        <summary style="cursor:pointer;font-weight:bold;">📖 如何取得 Apps Script 網址？（點此展開）</summary>
-        <ol style="margin:8px 0 0 18px;line-height:1.9;">
-          <li>開一個新的 Google Sheet（sheets.new）</li>
-          <li>上方選單：<b>擴充功能 → Apps Script</b></li>
-          <li>把編輯器內容清空，貼上以下程式碼：<br>
-            <textarea id="gsCodeSnippet" readonly onclick="this.select()" style="width:100%;height:150px;font-family:monospace;font-size:11px;margin-top:4px;">function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet();
-  var data = JSON.parse(e.postData.contents);
-  // 存成一個 JSON 字串单元格
-  var ss = sheet.getSheetByName('Sync') || sheet.insertSheet('Sync');
-  ss.getRange(1,1).setValue(JSON.stringify(data));
-  ss.getRange(1,2).setValue(new Date().toISOString());
-  return ContentService.createTextOutput(JSON.stringify({ok:true}))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doGet(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet();
-  var ss = sheet.getSheetByName('Sync');
-  if (!ss || !ss.getRange(1,1).getValue()) {
-    return ContentService.createTextOutput(JSON.stringify({ok:true,data:null}))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  return ContentService.createTextOutput(JSON.stringify({ok:true,data:JSON.parse(ss.getRange(1,1).getValue()),updatedAt:ss.getRange(1,2).getValue()}))
-    .setMimeType(ContentService.MimeType.JSON);
-}</textarea>
-          </li>
-          <li>右上角<b>儲存</b>（Ctrl+S）</li>
-          <li>右上點<b>部署 → 新增部署作業</b></li>
-          <li>類型選<b>「Web App」</b></li>
-          <li>設定：<br>
-            ・執行身分：<b>我</b><br>
-            ・存取權：<b>任何人</b>（這很重要，否則工具連不上）</li>
-          <li>按<b>部署</b> → 授權你的帳號 → 複製<b>Web App 網址</b></li>
-          <li>把網址貼回上面的欄位按「儲存網址」</li>
-        </ol>
-      </details>
-    </div>
-
-    <div class="card">
-      <h2>📁 Google 雲端硬碟</h2>
+      <h2>☁️ Google 雲端硬碟</h2>
       <p style="font-size:14px;color:#65;margin-bottom:8px;">
         登入你的 Google 帳號，直接管理雲端硬碟檔案：選擇資料夾匯出 .xlsx、從任意資料夾匯入還原。
       </p>
@@ -384,7 +338,7 @@ function doGet(e) {
           <tr><td>買家人數</td><td id="statBuyers">0</td></tr>
           <tr><td>商品種類</td><td id="statProducts">0</td></tr>
           <tr><td>待交貨訂單</td><td id="statPending">0</td></tr>
-          <tr><td>已售出訂單</td><td id="statShipped">0</td></tr>
+          <tr><td>已出貨訂單</td><td id="statShipped">0</td></tr>
         </tbody>
       </table>
     </div>
@@ -440,6 +394,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'lookup') populateLookupBuyers();
   });
 });
 
@@ -497,12 +452,14 @@ function renderBuyers() {
 /* ===== 商品 ===== */
 function addProduct() {
   const name  = document.getElementById('prodName').value.trim();
+  const price = parseInt(document.getElementById('prodPrice').value, 10) || 0;
   const stock = parseInt(document.getElementById('prodStock').value, 10);
   if (!name) return alert('請輸入商品名稱');
   if (isNaN(stock) || stock < 0) return alert('庫存數量請填 0 以上的數字');
-  products.push({ id: Date.now(), name, stock });
+  products.push({ id: Date.now(), name, price, stock });
   store.save('st_products', products);
   document.getElementById('prodName').value = '';
+  document.getElementById('prodPrice').value = '0';
   document.getElementById('prodStock').value = '0';
   renderProducts();
 }
@@ -526,6 +483,18 @@ function editStock(id) {
   store.save('st_products', products);
   renderProducts();
 }
+function editPrice(id) {
+  const p = products.find(p => p.id === id);
+  if (!p) return;
+  const cur = p.price != null ? p.price : 0;
+  const val = prompt(`設定「${p.name}」的單價（目前：$${cur}）`, cur);
+  if (val === null) return;
+  const n = parseInt(val, 10);
+  if (isNaN(n) || n < 0) return alert('請輸入 0 以上的數字');
+  p.price = n;
+  store.save('st_products', products);
+  renderProducts();
+}
 function delProduct(id) {
   if (!confirm('確定刪除此商品？')) return;
   products = products.filter(p => p.id !== id);
@@ -536,11 +505,11 @@ function renderProducts() {
   const tb = document.getElementById('prodTable');
   tb.innerHTML = products.map((p, i) =>
     `<tr><td>${i+1}</td><td>${esc(p.name)}</td>
+     <td>$${p.price != null ? p.price : 0}</td>
      <td class="${p.stock <= 0 ? 'stock-low' : ''}">${p.stock}${p.stock <= 0 ? ' ⚠️缺貨' : ''}</td>
      <td style="white-space:nowrap">
-       <button class="btn-sm btn-minus" onclick="adjustStock(${p.id}, -1)">− 1</button>
-       <button class="btn-sm btn-plus"  onclick="adjustStock(${p.id}, +1)">＋ 1</button>
-       <button class="btn-sm btn-edit"  onclick="editStock(${p.id})">直接設定</button>
+       <button class="btn-sm btn-edit"  onclick="editPrice(${p.id})">編輯單價</button>
+       <button class="btn-sm btn-edit"  onclick="editStock(${p.id})">編輯庫存</button>
        <button class="btn-sm btn-del"   onclick="delProduct(${p.id})">刪除</button>
      </td></tr>`).join('');
   document.getElementById('prodEmpty').style.display = products.length ? 'none' : 'block';
@@ -586,8 +555,8 @@ function addOrder() {
 function shipOrder(id) {
   const o = orders.find(o => o.id === id);
   if (!o || o.shipped) return;
-  if (!confirm(`確定要將這筆訂單標記為已售出？\n\n買家：${o.buyerName}\n商品：${o.productName} × ${o.qty}`)) return;
-  if (!confirm('再次確認：按下「確定」後此訂單將移至售出記錄。')) return;
+  if (!confirm(`確定要將這筆訂單標記為已出貨？\n\n買家：${o.buyerName}\n商品：${o.productName} × ${o.qty}`)) return;
+  if (!confirm('再次確認：按下「確定」後此訂單將移至出貨記錄。')) return;
   o.shipped = true;
   o.shipDate = formatDate(new Date());
   store.save('st_orders', orders);
@@ -665,17 +634,22 @@ function renderOrders() {
   });
 
   const tb = document.getElementById('orderTable');
-  tb.innerHTML = sorted.map((o, i) =>
-    `<tr><td>${i+1}</td>
+  tb.innerHTML = sorted.map((o, i) => {
+    const prod = products.find(p => p.name === o.productName);
+    const unitPrice = prod && prod.price != null ? prod.price : 0;
+    const total = unitPrice * o.qty;
+    return `<tr><td>${i+1}</td>
      <td><span class="badge">${esc(o.date)}</span></td>
      <td>${esc(o.buyerName)}</td>
      <td>${esc(o.productName)}<span class="order-item-line">× ${o.qty}</span></td>
+     <td>$${total.toLocaleString()}</td>
      <td><span class="status-tag status-pending">待交貨</span></td>
      <td style="white-space:nowrap">
        <button class="btn-sm btn-edit" onclick="editOrder(${o.id})">編輯</button>
-       <button class="btn-sm btn-ship" onclick="shipOrder(${o.id})">售出</button>
+       <button class="btn-sm btn-ship" onclick="shipOrder(${o.id})">已出貨</button>
        <button class="btn-sm btn-del" onclick="delOrder(${o.id})">刪除</button>
-     </td></tr>`).join('');
+     </td></tr>`;
+  }).join('');
 
   document.getElementById('orderEmpty').style.display = sorted.length ? 'none' : 'block';
   renderStats();
@@ -698,11 +672,64 @@ function renderShipping() {
   renderStats();
 }
 
+/* ===== 買家查詢 ===== */
+function populateLookupBuyers() {
+  const sel = document.getElementById('lookupBuyer');
+  const current = sel.value;
+  // 取得所有有訂單的買家姓名（去重）
+  const names = [...new Set(orders.map(o => o.buyerName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+  sel.innerHTML = '<option value="">— 請選擇買家 —</option>' +
+    names.map(n => `<option value="${esc(n)}"${n === current ? ' selected' : ''}>${esc(n)}</option>`).join('');
+}
+
+function renderLookup() {
+  const name = document.getElementById('lookupBuyer').value;
+  const resultDiv = document.getElementById('lookupResult');
+  const emptyDiv = document.getElementById('lookupEmpty');
+  const tbody = document.getElementById('lookupTable');
+  const totalTd = document.getElementById('lookupTotal');
+
+  if (!name) {
+    resultDiv.style.display = 'none';
+    emptyDiv.style.display = 'none';
+    return;
+  }
+
+  const buyerOrders = orders.filter(o => o.buyerName === name);
+  if (buyerOrders.length === 0) {
+    resultDiv.style.display = 'none';
+    emptyDiv.style.display = 'block';
+    return;
+  }
+
+  let grandTotal = 0;
+  tbody.innerHTML = buyerOrders.map((o, i) => {
+    const prod = products.find(p => p.name === o.productName);
+    const unitPrice = prod && prod.price != null ? prod.price : 0;
+    const subtotal = unitPrice * o.qty;
+    grandTotal += subtotal;
+    const statusTag = o.shipped
+      ? '<span class="status-tag status-shipped">已出貨</span>'
+      : '<span class="status-tag status-pending">待交貨</span>';
+    return `<tr><td>${i+1}</td>
+      <td><span class="badge">${esc(o.date)}</span></td>
+      <td>${esc(o.productName)}</td>
+      <td>${o.qty}</td>
+      <td>$${unitPrice.toLocaleString()}</td>
+      <td>$${subtotal.toLocaleString()}</td>
+      <td>${statusTag}</td></tr>`;
+  }).join('');
+
+  totalTd.textContent = '$' + grandTotal.toLocaleString();
+  resultDiv.style.display = 'block';
+  emptyDiv.style.display = 'none';
+}
+
 /* 刪除單筆售出記錄（双重确认） */
 function delShipped(id) {
   const o = orders.find(o => o.id === id);
   if (!o) return;
-  if (!confirm(`確定刪除這筆售出記錄？\n\n買家：${o.buyerName}\n商品：${o.productName} × ${o.qty}`)) return;
+  if (!confirm(`確定刪除這筆出貨記錄？\n\n買家：${o.buyerName}\n商品：${o.productName} × ${o.qty}`)) return;
   if (!confirm('再次確認：刪除後無法復原。')) return;
   orders = orders.filter(x => x.id !== id);
   store.save('st_orders', orders);
@@ -713,7 +740,7 @@ function delShipped(id) {
 function delAllShipped() {
   const count = orders.filter(o => o.shipped).length;
   if (!count) return;
-  if (!confirm(`確定刪除全部 ${count} 筆售出記錄？`)) return;
+  if (!confirm(`確定刪除全部 ${count} 筆出貨記錄？`)) return;
   if (!confirm('再次確認：此操作無法復原。')) return;
   orders = orders.filter(o => !o.shipped);
   store.save('st_orders', orders);
@@ -793,8 +820,8 @@ function buildCsvRows(type) {
     return rows;
   }
   if (type === 'products') {
-    const rows = [['商品名稱', '庫存數量']];
-    products.forEach(p => rows.push([p.name || '', p.stock != null ? p.stock : '']));
+    const rows = [['商品名稱', '單價', '庫存數量']];
+    products.forEach(p => rows.push([p.name || '', p.price != null ? p.price : 0, p.stock != null ? p.stock : '']));
     return rows;
   }
   if (type === 'orders') {
@@ -805,7 +832,7 @@ function buildCsvRows(type) {
     return rows;
   }
   if (type === 'shipped') {
-    const rows = [['購買日期', '售出日期', '買家姓名', '電話', '商品名稱', '數量']];
+    const rows = [['購買日期', '出貨日期', '買家姓名', '電話', '商品名稱', '數量']];
     orders.filter(o => o.shipped).forEach(o => {
       rows.push([o.date || '', o.shipDate || '', o.buyerName || '', o.buyerPhone || '', o.productName || '', o.qty || '']);
     });
@@ -842,7 +869,7 @@ function exportExcelAll() {
   addSheet('買家清單', buildCsvRows('buyers'));
   addSheet('商品庫存', buildCsvRows('products'));
   addSheet('下訂記錄（待交貨）', buildCsvRows('orders'));
-  addSheet('售出記錄', buildCsvRows('shipped'));
+  addSheet('出貨記錄', buildCsvRows('shipped'));
 
   const d = new Date();
   const p = n => String(n).padStart(2, '0');
@@ -871,10 +898,10 @@ function importExcelAll(input) {
     const buyerRows   = sheetToRows('買家清單');
     const prodRows    = sheetToRows('商品庫存');
     const orderRows   = sheetToRows('下訂記錄（待交貨）');
-    const shipRows    = sheetToRows('售出記錄');
+    const shipRows    = sheetToRows('出貨記錄');
 
     if (!buyerRows && !prodRows && !orderRows && !shipRows) {
-      alert('找不到本工具的資料分頁（買家清單／商品庫存／下訂記錄（待交貨）／售出記錄）');
+      alert('找不到本工具的資料分頁（買家清單／商品庫存／下訂記錄（待交貨）／出貨記錄）');
       input.value = ''; return;
     }
 
@@ -923,7 +950,7 @@ function importExcelAll(input) {
       });
     });
 
-    const msg = `匯入會覆蓋目前資料：\n\n買家 ${buyers.length} → ${newBuyers.length} 筆\n商品 ${products.length} → ${newProducts.length} 筆\n訂單 ${orders.length} → ${pendingOrders.length + shippedOrders.length} 筆（待交貨 ${pendingOrders.length}／售出 ${shippedOrders.length}）\n\n確定要匯入嗎？`;
+    const msg = `匯入會覆蓋目前資料：\n\n買家 ${buyers.length} → ${newBuyers.length} 筆\n商品 ${products.length} → ${newProducts.length} 筆\n訂單 ${orders.length} → ${pendingOrders.length + shippedOrders.length} 筆（待交貨 ${pendingOrders.length}／已出貨 ${shippedOrders.length}）\n\n確定要匯入嗎？`;
     if (!confirm(msg)) { input.value = ''; return; }
 
     buyers   = newBuyers;
@@ -952,154 +979,12 @@ function exportExcel(type) {
   const a = document.createElement('a');
   const d = new Date();
   const p = n => String(n).padStart(2, '0');
-  const names = { buyers: '買家清單', products: '商品庫存', orders: '下訂記錄', shipped: '售出記錄' };
+  const names = { buyers: '買家清單', products: '商品庫存', orders: '下訂記錄', shipped: '出貨記錄' };
   a.href = URL.createObjectURL(blob);
   a.download = `${names[type] || '資料'}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
-
-/* ===== Google 雲端同步（Apps Script） ===== */
-const GS_URL_KEY = 'st_gs_url';
-
-function gsSetStatus(msg, color) {
-  const el = document.getElementById('gsStatus');
-  el.textContent = msg;
-  el.style.color = color || '#666';
-}
-
-function saveGsUrl() {
-  const url = document.getElementById('gsUrl').value.trim();
-  if (!url) { gsSetStatus('請先貼上 Apps Script 網址', '#c00'); return; }
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(url)) {
-    gsSetStatus('網址格式不對，應為 https://script.google.com/macros/s/…/exec', '#c00');
-    return;
-  }
-  localStorage.setItem(GS_URL_KEY, url);
-  gsSetStatus('✅ 網址已儲存', '#34a853');
-}
-
-function getGsUrl() {
-  const saved = localStorage.getItem(GS_URL_KEY) || '';
-  const input = document.getElementById('gsUrl').value.trim();
-  return input || saved;
-}
-
-/* 測試連線：讀取雲端資料是否存在 */
-async function testGsConnection() {
-  const url = getGsUrl();
-  if (!url) { gsSetStatus('請先貼上並儲存 Apps Script 網址', '#c00'); return; }
-  gsSetStatus('🔌 測試連線中…', '#666');
-  try {
-    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    if (json && json.ok) {
-      gsSetStatus(json.data ? '✅ 連線成功！雲端已有資料（' + (json.updatedAt || '') + '）' : '✅ 連線成功！雲端目前沒有資料，按「上傳到 Google」開始同步', '#34a853');
-    } else {
-      gsSetStatus('⚠️ 伺服器回應異常：' + JSON.stringify(json).slice(0, 100), '#e67e22');
-    }
-  } catch (err) {
-    gsSetStatus('❌ 連線失敗：' + err.message + '（請確認網址正確、部署時存取權設為「任何人」）', '#c00');
-  }
-}
-
-/* 上傳：把目前所有資料 POST 到 Apps Script */
-async function pushToGoogle() {
-  const url = getGsUrl();
-  if (!url) { gsSetStatus('請先貼上並儲存 Apps Script 網址', '#c00'); return; }
-  const btn = document.getElementById('gsPushBtn');
-  btn.disabled = true;
-  gsSetStatus('⬆ 上傳中…', '#666');
-  try {
-    const payload = {
-      buyers: buyers.map(b => ({ name: b.name, phone: b.phone || '', address: b.address || '' })),
-      products: products.map(p => ({ name: p.name, stock: p.stock })),
-      orders: orders.map(o => ({
-        date: o.date, buyerName: o.buyerName, productName: o.productName, qty: o.qty,
-        shipped: !!o.shipped, shipDate: o.shipDate || ''
-      })),
-      pushedAt: new Date().toISOString()
-    };
-    const res = await fetch(url, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    if (json && json.ok) {
-      gsSetStatus('✅ 上傳成功！（' + payload.buyers.length + ' 位買家、' + payload.products.length + ' 項商品、' + payload.orders.length + ' 筆訂單）', '#34a853');
-    } else {
-      gsSetStatus('⚠️ 伺服器回應異常：' + JSON.stringify(json).slice(0, 100), '#e67e22');
-    }
-  } catch (err) {
-    gsSetStatus('❌ 上傳失敗：' + err.message, '#c00');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-/* 下載：從 Apps Script GET 資料並套用到工具 */
-async function pullFromGoogle() {
-  const url = getGsUrl();
-  if (!url) { gsSetStatus('請先貼上並儲存 Apps Script 網址', '#c00'); return; }
-  const btn = document.getElementById('gsPullBtn');
-  btn.disabled = true;
-  gsSetStatus('⬇ 下載中…', '#666');
-  try {
-    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    if (!json || !json.ok) throw new Error('伺服器回應異常');
-    if (!json.data) { gsSetStatus('☁️ 雲端目前沒有資料，請先在其他裝置按「上傳到 Google」', '#e67e22'); btn.disabled = false; return; }
-
-    const d = json.data;
-    const newBuyers = (d.buyers || []).map(b => ({ name: String(b.name || '').trim(), phone: String(b.phone || '').trim(), address: String(b.address || '').trim() })).filter(b => b.name);
-    const newProducts = (d.products || []).map(p => ({ name: String(p.name || '').trim(), stock: parseInt(p.stock, 10) || 0 })).filter(p => p.name);
-    const findBuyer = n => newBuyers.find(b => b.name === n);
-    const newOrders = (d.orders || []).map(o => {
-      const b = findBuyer(String(o.buyerName || '').trim());
-      return {
-        id: Date.now() + Math.random(),
-        date: String(o.date || '').trim(),
-        buyerName: String(o.buyerName || '').trim(),
-        buyerPhone: b ? b.phone : '',
-        productName: String(o.productName || '').trim(),
-        qty: parseInt(o.qty, 10) || 0,
-        shipped: !!o.shipped,
-        shipDate: o.shipDate ? String(o.shipDate).trim() : ''
-      };
-    }).filter(o => o.buyerName && o.productName);
-
-    const msg = `從雲端下載會覆蓋目前資料：\n\n買家 ${buyers.length} → ${newBuyers.length} 筆\n商品 ${products.length} → ${newProducts.length} 項\n訂單 ${orders.length} → ${newOrders.length} 筆\n\n（雲端更新時間：${json.updatedAt || '未知'}）\n\n確定要覆蓋嗎？`;
-    if (!confirm(msg)) { btn.disabled = false; return; }
-
-    buyers = newBuyers;
-    products = newProducts;
-    orders = newOrders;
-    store.save('st_buyers', buyers);
-    store.save('st_products', products);
-    store.save('st_orders', orders);
-    renderBuyers();
-    renderProducts();
-    renderOrders();
-    renderShipping();
-    renderStats();
-    gsSetStatus('✅ 下載完成！' + (json.updatedAt ? '（雲端資料時間：' + json.updatedAt + '）' : ''), '#34a853');
-  } catch (err) {
-    gsSetStatus('❌ 下載失敗：' + err.message, '#c00');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-/* 頁面載入時帶回已儲存的網址 */
-(function initGsUrl() {
-  const saved = localStorage.getItem(GS_URL_KEY);
-  if (saved) document.getElementById('gsUrl').value = saved;
-})();
 
 /* ===== 設定頁統計 ===== */
 function renderStats() {
@@ -1244,13 +1129,13 @@ async function gdriveExportToFolder() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(buyerRows), '買家');
 
     // 商品工作表
-    const prodRows = products.map((pr, i) => ({ '#': i + 1, '名稱': pr.name || '', '價格': pr.price || '' }));
+    const prodRows = products.map((pr, i) => ({ '#': i + 1, '名稱': pr.name || '', '單價': pr.price || 0, '庫存數量': pr.stock != null ? pr.stock : 0 }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows), '商品');
 
     // 訂單工作表
     const orderRows = orders.map((o, i) => ({
       '#': i + 1, '買家': o.buyerName || '', '商品': o.productName || '',
-      '數量': o.qty || 1, '下單時間': o.date || '', '狀態': o.shipped ? '已售出' : '待交貨'
+      '數量': o.qty || 1, '下單時間': o.date || '', '狀態': o.shipped ? '已出貨' : '待交貨'
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows), '訂單');
 
@@ -1312,7 +1197,7 @@ async function gdriveImportFromDrive() {
     if (wb.SheetNames.includes('商品')) {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets['商品']);
       if (rows.length > 0) {
-        products = rows.map(r => ({ name: r['名稱'] || r.name || '', price: Number(r['價格'] || r.price) || 0 }));
+        products = rows.map(r => ({ name: r['名稱'] || r.name || '', price: Number(r['單價'] || r['價格'] || r.price) || 0, stock: parseInt(r['庫存數量'] || r.stock, 10) || 0 }));
         imported.products = products.length;
       }
     }
@@ -1322,7 +1207,7 @@ async function gdriveImportFromDrive() {
         orders = rows.map(r => ({
           buyerName: r['買家'] || '', productName: r['商品'] || '',
           qty: Number(r['數量']) || 1, date: r['下單時間'] || '',
-          shipped: (r['狀態'] === '已售出')
+          shipped: (r['狀態'] === '已出貨')
         }));
         imported.orders = orders.length;
       }

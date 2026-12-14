@@ -1,12 +1,11 @@
 {
-  "name": "咪醬日韓代購小舖",
+  "name": "咪醬日韓代購小舖 V2",
   "short_name": "咪醬代購",
   "description": "買家管理、商品庫存與訂單記錄的離線工具",
   "lang": "zh-Hant",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
   "background_color": "#f0f2f5",
   "theme_color": "#4a90d9",
   "icons": [

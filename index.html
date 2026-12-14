@@ -143,6 +143,7 @@
     th, td { padding: 6px 4px; }
   }
 </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div class="container">
@@ -292,6 +293,87 @@
         <button class="btn-sm btn-backup" onclick="exportExcelAll()">📊 導出全部資料（.xlsx）</button>
         <button class="btn-sm btn-backup" onclick="document.getElementById('importXlsxFile').click()">📥 匯入全部資料（.xlsx）</button>
         <input type="file" id="importXlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="importExcelAll(this)">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>☁️ Google 雲端同步</h2>
+      <p style="font-size:14px;color:#65;margin-bottom:8px;">
+        透過 Google Sheets（Apps Script）把資料同步到雲端，手機、平板、電腦都能共用同一份。
+        第一次使用請先貼上你的 Apps Script Web App 網址。
+      </p>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;">Apps Script 網址（Web App URL）</label>
+        <input type="url" id="gsUrl" placeholder="https://script.google.com/macros/s/xxxxx/exec"
+               style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;">
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+          <button class="btn-sm btn-backup" onclick="saveGsUrl()">💾 儲存網址</button>
+          <button class="btn-sm btn-backup" onclick="testGsConnection()">🔌 測試連線</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-sm btn-backup" id="gsPushBtn" onclick="pushToGoogle()" style="background:#34a853;color:#fff;">⬆ 上傳到 Google</button>
+        <button class="btn-sm btn-backup" id="gsPullBtn" onclick="pullFromGoogle()" style="background:#4285f4;color:#fff;">⬇ 從 Google 下載</button>
+      </div>
+      <p id="gsStatus" style="font-size:13px;margin-top:10px;color:#666;min-height:18px;"></p>
+      <details style="margin-top:10px;font-size:13px;color:#555;">
+        <summary style="cursor:pointer;font-weight:bold;">📖 如何取得 Apps Script 網址？（點此展開）</summary>
+        <ol style="margin:8px 0 0 18px;line-height:1.9;">
+          <li>開一個新的 Google Sheet（sheets.new）</li>
+          <li>上方選單：<b>擴充功能 → Apps Script</b></li>
+          <li>把編輯器內容清空，貼上以下程式碼：<br>
+            <textarea id="gsCodeSnippet" readonly onclick="this.select()" style="width:100%;height:150px;font-family:monospace;font-size:11px;margin-top:4px;">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet();
+  var data = JSON.parse(e.postData.contents);
+  // 存成一個 JSON 字串单元格
+  var ss = sheet.getSheetByName('Sync') || sheet.insertSheet('Sync');
+  ss.getRange(1,1).setValue(JSON.stringify(data));
+  ss.getRange(1,2).setValue(new Date().toISOString());
+  return ContentService.createTextOutput(JSON.stringify({ok:true}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = sheet.getSheetByName('Sync');
+  if (!ss || !ss.getRange(1,1).getValue()) {
+    return ContentService.createTextOutput(JSON.stringify({ok:true,data:null}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ok:true,data:JSON.parse(ss.getRange(1,1).getValue()),updatedAt:ss.getRange(1,2).getValue()}))
+    .setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+          </li>
+          <li>右上角<b>儲存</b>（Ctrl+S）</li>
+          <li>右上點<b>部署 → 新增部署作業</b></li>
+          <li>類型選<b>「Web App」</b></li>
+          <li>設定：<br>
+            ・執行身分：<b>我</b><br>
+            ・存取權：<b>任何人</b>（這很重要，否則工具連不上）</li>
+          <li>按<b>部署</b> → 授權你的帳號 → 複製<b>Web App 網址</b></li>
+          <li>把網址貼回上面的欄位按「儲存網址」</li>
+        </ol>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>📁 Google 雲端硬碟</h2>
+      <p style="font-size:14px;color:#65;margin-bottom:8px;">
+        登入你的 Google 帳號，直接管理雲端硬碟檔案：選擇資料夾匯出 .xlsx、從任意資料夾匯入還原。
+      </p>
+      <div id="gdriveLoggedOut">
+        <button class="btn-sm" onclick="gdriveLogin()" style="background:#4285f4;color:#fff;padding:10px 20px;font-size:15px;border:none;border-radius:6px;cursor:pointer;">
+          🔐 登入 Google 帳號
+        </button>
+      </div>
+      <div id="gdriveLoggedIn" style="display:none;">
+        <p style="font-size:13px;color:#34a853;margin-bottom:10px;">✅ 已登入：<span id="gdriveUserEmail"></span></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn-sm btn-backup" onclick="gdriveExportToFolder()" style="background:#34a853;color:#fff;">📤 匯出 .xlsx 到雲端</button>
+          <button class="btn-sm btn-backup" onclick="gdriveImportFromDrive()">📥 從雲端匯入 .xlsx</button>
+          <button class="btn-sm btn-backup" onclick="gdriveLogout()" style="background:#ea4335;color:#fff;">登出</button>
+        </div>
+        <p id="gdriveStatus" style="font-size:13px;color:#666;min-height:18px;"></p>
       </div>
     </div>
 
@@ -877,6 +959,148 @@ function exportExcel(type) {
   URL.revokeObjectURL(a.href);
 }
 
+/* ===== Google 雲端同步（Apps Script） ===== */
+const GS_URL_KEY = 'st_gs_url';
+
+function gsSetStatus(msg, color) {
+  const el = document.getElementById('gsStatus');
+  el.textContent = msg;
+  el.style.color = color || '#666';
+}
+
+function saveGsUrl() {
+  const url = document.getElementById('gsUrl').value.trim();
+  if (!url) { gsSetStatus('請先貼上 Apps Script 網址', '#c00'); return; }
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(url)) {
+    gsSetStatus('網址格式不對，應為 https://script.google.com/macros/s/…/exec', '#c00');
+    return;
+  }
+  localStorage.setItem(GS_URL_KEY, url);
+  gsSetStatus('✅ 網址已儲存', '#34a853');
+}
+
+function getGsUrl() {
+  const saved = localStorage.getItem(GS_URL_KEY) || '';
+  const input = document.getElementById('gsUrl').value.trim();
+  return input || saved;
+}
+
+/* 測試連線：讀取雲端資料是否存在 */
+async function testGsConnection() {
+  const url = getGsUrl();
+  if (!url) { gsSetStatus('請先貼上並儲存 Apps Script 網址', '#c00'); return; }
+  gsSetStatus('🔌 測試連線中…', '#666');
+  try {
+    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (json && json.ok) {
+      gsSetStatus(json.data ? '✅ 連線成功！雲端已有資料（' + (json.updatedAt || '') + '）' : '✅ 連線成功！雲端目前沒有資料，按「上傳到 Google」開始同步', '#34a853');
+    } else {
+      gsSetStatus('⚠️ 伺服器回應異常：' + JSON.stringify(json).slice(0, 100), '#e67e22');
+    }
+  } catch (err) {
+    gsSetStatus('❌ 連線失敗：' + err.message + '（請確認網址正確、部署時存取權設為「任何人」）', '#c00');
+  }
+}
+
+/* 上傳：把目前所有資料 POST 到 Apps Script */
+async function pushToGoogle() {
+  const url = getGsUrl();
+  if (!url) { gsSetStatus('請先貼上並儲存 Apps Script 網址', '#c00'); return; }
+  const btn = document.getElementById('gsPushBtn');
+  btn.disabled = true;
+  gsSetStatus('⬆ 上傳中…', '#666');
+  try {
+    const payload = {
+      buyers: buyers.map(b => ({ name: b.name, phone: b.phone || '', address: b.address || '' })),
+      products: products.map(p => ({ name: p.name, stock: p.stock })),
+      orders: orders.map(o => ({
+        date: o.date, buyerName: o.buyerName, productName: o.productName, qty: o.qty,
+        shipped: !!o.shipped, shipDate: o.shipDate || ''
+      })),
+      pushedAt: new Date().toISOString()
+    };
+    const res = await fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (json && json.ok) {
+      gsSetStatus('✅ 上傳成功！（' + payload.buyers.length + ' 位買家、' + payload.products.length + ' 項商品、' + payload.orders.length + ' 筆訂單）', '#34a853');
+    } else {
+      gsSetStatus('⚠️ 伺服器回應異常：' + JSON.stringify(json).slice(0, 100), '#e67e22');
+    }
+  } catch (err) {
+    gsSetStatus('❌ 上傳失敗：' + err.message, '#c00');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* 下載：從 Apps Script GET 資料並套用到工具 */
+async function pullFromGoogle() {
+  const url = getGsUrl();
+  if (!url) { gsSetStatus('請先貼上並儲存 Apps Script 網址', '#c00'); return; }
+  const btn = document.getElementById('gsPullBtn');
+  btn.disabled = true;
+  gsSetStatus('⬇ 下載中…', '#666');
+  try {
+    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (!json || !json.ok) throw new Error('伺服器回應異常');
+    if (!json.data) { gsSetStatus('☁️ 雲端目前沒有資料，請先在其他裝置按「上傳到 Google」', '#e67e22'); btn.disabled = false; return; }
+
+    const d = json.data;
+    const newBuyers = (d.buyers || []).map(b => ({ name: String(b.name || '').trim(), phone: String(b.phone || '').trim(), address: String(b.address || '').trim() })).filter(b => b.name);
+    const newProducts = (d.products || []).map(p => ({ name: String(p.name || '').trim(), stock: parseInt(p.stock, 10) || 0 })).filter(p => p.name);
+    const findBuyer = n => newBuyers.find(b => b.name === n);
+    const newOrders = (d.orders || []).map(o => {
+      const b = findBuyer(String(o.buyerName || '').trim());
+      return {
+        id: Date.now() + Math.random(),
+        date: String(o.date || '').trim(),
+        buyerName: String(o.buyerName || '').trim(),
+        buyerPhone: b ? b.phone : '',
+        productName: String(o.productName || '').trim(),
+        qty: parseInt(o.qty, 10) || 0,
+        shipped: !!o.shipped,
+        shipDate: o.shipDate ? String(o.shipDate).trim() : ''
+      };
+    }).filter(o => o.buyerName && o.productName);
+
+    const msg = `從雲端下載會覆蓋目前資料：\n\n買家 ${buyers.length} → ${newBuyers.length} 筆\n商品 ${products.length} → ${newProducts.length} 項\n訂單 ${orders.length} → ${newOrders.length} 筆\n\n（雲端更新時間：${json.updatedAt || '未知'}）\n\n確定要覆蓋嗎？`;
+    if (!confirm(msg)) { btn.disabled = false; return; }
+
+    buyers = newBuyers;
+    products = newProducts;
+    orders = newOrders;
+    store.save('st_buyers', buyers);
+    store.save('st_products', products);
+    store.save('st_orders', orders);
+    renderBuyers();
+    renderProducts();
+    renderOrders();
+    renderShipping();
+    renderStats();
+    gsSetStatus('✅ 下載完成！' + (json.updatedAt ? '（雲端資料時間：' + json.updatedAt + '）' : ''), '#34a853');
+  } catch (err) {
+    gsSetStatus('❌ 下載失敗：' + err.message, '#c00');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* 頁面載入時帶回已儲存的網址 */
+(function initGsUrl() {
+  const saved = localStorage.getItem(GS_URL_KEY);
+  if (saved) document.getElementById('gsUrl').value = saved;
+})();
+
 /* ===== 設定頁統計 ===== */
 function renderStats() {
   document.getElementById('statBuyers').textContent   = buyers.length;
@@ -891,6 +1115,229 @@ renderProducts();
 renderOrders();
 renderShipping();
 renderStats();
+
+/* ===== Google Drive 整合 ===== */
+const GDRIVE_CLIENT_ID = '427766968382-le9tpgt178oOrOhn52dh1ljt6r90imqc.apps.googleusercontent.com';
+const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+let gdriveTokenClient = null;
+let gdriveAccessToken = null;
+
+function gdriveSetStatus(msg, color) {
+  const el = document.getElementById('gdriveStatus');
+  if (el) { el.textContent = msg; el.style.color = color || '#666'; }
+}
+
+function gdriveShowLoggedIn(email) {
+  document.getElementById('gdriveLoggedOut').style.display = 'none';
+  document.getElementById('gdriveLoggedIn').style.display = 'block';
+  document.getElementById('gdriveUserEmail').textContent = email || '';
+}
+
+function gdriveShowLoggedOut() {
+  document.getElementById('gdriveLoggedOut').style.display = 'block';
+  document.getElementById('gdriveLoggedIn').style.display = 'none';
+}
+
+function gdriveLogin() {
+  if (!window.google || !google.accounts) {
+    alert('Google Identity Services 載入中，請稍後再試');
+    return;
+  }
+  gdriveTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GDRIVE_CLIENT_ID,
+    scope: GDRIVE_SCOPE,
+    callback: (resp) => {
+      if (resp.error) { gdriveSetStatus('登入失敗：' + resp.error, '#c00'); return; }
+      gdriveAccessToken = resp.access_token;
+      // 取得使用者 email
+      fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: 'Bearer ' + gdriveAccessToken }
+      }).then(r => r.json()).then(u => {
+        gdriveShowLoggedIn(u.email);
+        gdriveSetStatus('✅ 已登入，可以開始使用雲端硬碟功能', '#34a853');
+      }).catch(() => {
+        gdriveShowLoggedIn('');
+        gdriveSetStatus('✅ 已登入', '#34a853');
+      });
+    }
+  });
+  gdriveTokenClient.requestAccessToken();
+}
+
+function gdriveLogout() {
+  if (gdriveAccessToken) google.accounts.oauth2.revoke(gdriveAccessToken);
+  gdriveAccessToken = null;
+  gdriveShowLoggedOut();
+  gdriveSetStatus('已登出', '#666');
+}
+
+/* --- Drive API 輔助函式 --- */
+async function gdriveFetch(url, opts = {}) {
+  const res = await fetch(url, {
+    ...opts,
+    headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + gdriveAccessToken }
+  });
+  if (!res.ok) throw new Error('Drive API 錯誤 (HTTP ' + res.status + ')');
+  return res;
+}
+
+/* 取得或建立 app 專屬資料夾 */
+async function gdriveGetOrCreateFolder(folderName) {
+  const q = encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const listRes = await gdriveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive`);
+  const listData = await listRes.json();
+  if (listData.files && listData.files.length > 0) return listData.files[0].id;
+
+  // 資料夾不存在，建立它
+  const createRes = await gdriveFetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder' })
+  });
+  const folder = await createRes.json();
+  return folder.id;
+}
+
+/* 上傳檔案到指定資料夾 */
+async function gdriveUploadFile(folderId, fileName, blob) {
+  const metadata = { name: fileName, parents: [folderId] };
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+  form.append('file', blob);
+
+  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + gdriveAccessToken },
+    body: form
+  });
+  if (!res.ok) throw new Error('上傳失敗 (HTTP ' + res.status + ')');
+  return res.json();
+}
+
+/* 列出 Drive 中的 .xlsx 檔案 */
+async function gdriveListXlsxFiles() {
+  const q = encodeURIComponent("name contains '.xlsx' and trashed=false");
+  const res = await gdriveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime)`);
+  const data = await res.json();
+  return data.files || [];
+}
+
+/* 下載檔案內容 */
+async function gdriveDownloadFile(fileId) {
+  const res = await gdriveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
+  return res.blob();
+}
+
+/* --- 匯出到雲端 --- */
+async function gdriveExportToFolder() {
+  if (!gdriveAccessToken) { alert('請先登入 Google'); return; }
+  gdriveSetStatus('⏳ 正在產生 Excel…', '#666');
+  try {
+    // 用现有的 exportExcelAll 逻辑产生 xlsx blob
+    const wb = XLSX.utils.book_new();
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    const ts = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+
+    // 買家工作表
+    const buyerRows = buyers.map((b, i) => ({ '#': i + 1, '姓名': b.name || '', '電話': b.phone || '' }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(buyerRows), '買家');
+
+    // 商品工作表
+    const prodRows = products.map((pr, i) => ({ '#': i + 1, '名稱': pr.name || '', '價格': pr.price || '' }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows), '商品');
+
+    // 訂單工作表
+    const orderRows = orders.map((o, i) => ({
+      '#': i + 1, '買家': o.buyerName || '', '商品': o.productName || '',
+      '數量': o.qty || 1, '下單時間': o.date || '', '狀態': o.shipped ? '已售出' : '待交貨'
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows), '訂單');
+
+    const xlsxArrayBuf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([xlsxArrayBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const fileName = `咪醬日韓代購小舖_${ts}.xlsx`;
+
+    gdriveSetStatus('⏳ 正在上傳到雲端…', '#666');
+    const folderId = await gdriveGetOrCreateFolder('咪醬日韓代購小舖');
+    await gdriveUploadFile(folderId, fileName, blob);
+
+    gdriveSetStatus(`✅ 已匯出「${fileName}」到雲端資料夾「咪醬日韓代購小舖」`, '#34a853');
+  } catch (err) {
+    gdriveSetStatus('❌ 匯出失敗：' + err.message, '#c00');
+  }
+}
+
+/* --- 從雲端匯入 --- */
+async function gdriveImportFromDrive() {
+  if (!gdriveAccessToken) { alert('請先登入 Google'); return; }
+  gdriveSetStatus('⏳ 正在讀取雲端檔案列表…', '#666');
+  try {
+    const files = await gdriveListXlsxFiles();
+    if (files.length === 0) {
+      gdriveSetStatus('找不到任何 .xlsx 檔案', '#c00');
+      return;
+    }
+
+    // 建立選擇對話框
+    let optionsHtml = files.map((f, i) =>
+      `<option value="${f.id}">${f.name}（${new Date(f.modifiedTime).toLocaleString('zh-TW')}）</option>`
+    ).join('');
+
+    const choice = prompt(
+      '請輸入要匯入的檔案編號：\n\n' +
+      files.map((f, i) => `${i + 1}. ${f.name}`).join('\n') +
+      '\n\n（輸入數字）'
+    );
+    if (!choice) return;
+    const idx = parseInt(choice) - 1;
+    if (isNaN(idx) || idx < 0 || idx >= files.length) { gdriveSetStatus('無效的編號', '#c00'); return; }
+
+    const selectedFile = files[idx];
+    gdriveSetStatus(`⏳ 正在下載「${selectedFile.name}」…`, '#666');
+    const blob = await gdriveDownloadFile(selectedFile.id);
+    const buf = await blob.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+
+    // 解析並匯入資料
+    let imported = { buyers: 0, products: 0, orders: 0 };
+
+    if (wb.SheetNames.includes('買家')) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets['買家']);
+      if (rows.length > 0) {
+        buyers = rows.map(r => ({ name: r['姓名'] || r.name || '', phone: String(r['電話'] || r.phone || '') }));
+        imported.buyers = buyers.length;
+      }
+    }
+    if (wb.SheetNames.includes('商品')) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets['商品']);
+      if (rows.length > 0) {
+        products = rows.map(r => ({ name: r['名稱'] || r.name || '', price: Number(r['價格'] || r.price) || 0 }));
+        imported.products = products.length;
+      }
+    }
+    if (wb.SheetNames.includes('訂單')) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets['訂單']);
+      if (rows.length > 0) {
+        orders = rows.map(r => ({
+          buyerName: r['買家'] || '', productName: r['商品'] || '',
+          qty: Number(r['數量']) || 1, date: r['下單時間'] || '',
+          shipped: (r['狀態'] === '已售出')
+        }));
+        imported.orders = orders.length;
+      }
+    }
+
+    store.save('st_buyers', buyers);
+    store.save('st_products', products);
+    store.save('st_orders', orders);
+    renderBuyers(); renderProducts(); renderOrders(); renderShipping(); renderStats();
+
+    gdriveSetStatus(`✅ 匯入完成！買家 ${imported.buyers} 筆、商品 ${imported.products} 筆、訂單 ${imported.orders} 筆`, '#34a853');
+  } catch (err) {
+    gdriveSetStatus('❌ 匯入失敗：' + err.message, '#c00');
+  }
+}
 
 /* ===== Service Worker（PWA 離線使用） ===== */
 if ('serviceWorker' in navigator) {

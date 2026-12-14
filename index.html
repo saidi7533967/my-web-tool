@@ -951,16 +951,16 @@ function importExcelAll(input) {
     // 解析各工作表（跳過標題列）
     const newBuyers = [], newProducts = [], pendingOrders = [], shippedOrders = [];
 
-    if (buyerRows) buyerRows.slice(1).forEach(r => {
+    if (buyerRows) buyerRows.slice(1).forEach((r, i) => {
       if (!String(r[0] || '').trim()) return;
-      newBuyers.push({ name: String(r[0]).trim(), phone: String(r[1] || '').trim(), address: String(r[2] || '').trim() });
+      newBuyers.push({ id: Date.now() + i, name: String(r[0]).trim(), phone: String(r[1] || '').trim(), address: String(r[2] || '').trim() });
     });
 
-    if (prodRows) prodRows.slice(1).forEach(r => {
+    if (prodRows) prodRows.slice(1).forEach((r, i) => {
       if (!String(r[0] || '').trim()) return;
       const price = Number(r[1]) || 0;
       const stock = parseInt(r[2], 10);
-      newProducts.push({ name: String(r[0]).trim(), price: price, stock: isNaN(stock) ? 0 : stock });
+      newProducts.push({ id: Date.now() + i + 10000, name: String(r[0]).trim(), price: price, stock: isNaN(stock) ? 0 : stock });
     });
 
     // 訂單：以買家姓名＋商品名稱對照回現有 ID；shipDate 保留
@@ -1356,21 +1356,22 @@ async function gdriveImportFromDrive() {
     if (wb.SheetNames.includes('買家')) {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets['買家']);
       if (rows.length > 0) {
-        buyers = rows.map(r => ({ name: r['姓名'] || r.name || '', phone: String(r['電話'] || r.phone || ''), address: String(r['地址'] || r.address || '') }));
+        buyers = rows.map((r, i) => ({ id: Date.now() + i, name: r['姓名'] || r.name || '', phone: String(r['電話'] || r.phone || ''), address: String(r['地址'] || r.address || '') }));
         imported.buyers = buyers.length;
       }
     }
     if (wb.SheetNames.includes('商品')) {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets['商品']);
       if (rows.length > 0) {
-        products = rows.map(r => ({ name: r['名稱'] || r.name || '', price: Number(r['單價'] || r['價格'] || r.price) || 0, stock: parseInt(r['庫存數量'] || r.stock, 10) || 0 }));
+        products = rows.map((r, i) => ({ id: Date.now() + i + 10000, name: r['名稱'] || r.name || '', price: Number(r['單價'] || r['價格'] || r.price) || 0, stock: parseInt(r['庫存數量'] || r.stock, 10) || 0 }));
         imported.products = products.length;
       }
     }
     if (wb.SheetNames.includes('訂單')) {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets['訂單']);
       if (rows.length > 0) {
-        orders = rows.map(r => ({
+        orders = rows.map((r, i) => ({
+          id: Date.now() + i + 20000,
           buyerName: r['買家'] || '', buyerPhone: String(r['電話'] || ''), productName: r['商品'] || '',
           qty: Number(r['數量']) || 1, date: r['下單時間'] || '', shipDate: r['出貨日期'] || '',
           shipped: (r['狀態'] === '已出貨')

@@ -1,5 +1,5 @@
 /* 咪醬日韓代購小舖 - Service Worker（離線快取） */
-const CACHE_NAME = 'mijang-shop-v1';
+const CACHE_NAME = 'mijang-shop-v2';
 const ASSETS = [
   './',
   './index.html',

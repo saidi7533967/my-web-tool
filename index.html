@@ -76,6 +76,18 @@
     font-size: 15px;
   }
   input:focus, select:focus { outline: 2px solid #4a90d9; border-color: #4a90d9; }
+  .buyer-note {
+    width: 100%;
+    min-width: 180px;
+    min-height: 60px;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 15px;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+  .buyer-note:focus { outline: 2px solid #4a90d9; border-color: #4a90d9; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
   .row > div { flex: 1; min-width: 180px; }
   button.primary {
@@ -94,7 +106,7 @@
     width: 100%;
     border-collapse: collapse;
     margin-top: 10px;
-    font-size: 14px;
+    font-size: 18px;
   }
   th, td {
     border-bottom: 1px solid #e5e5e5;
@@ -105,10 +117,10 @@
   th { background: #f7f9fc; color: #2c3e50; }
   tr:hover td { background: #fafbfd; }
   .btn-sm {
-    padding: 5px 10px;
+    padding: 6px 12px;
     border: none;
     border-radius: 5px;
-    font-size: 13px;
+    font-size: 17px;
     cursor: pointer;
     margin-right: 4px;
   }
@@ -120,34 +132,164 @@
   .status-tag {
     display: inline-block;
     border-radius: 4px;
-    padding: 2px 8px;
-    font-size: 12px;
+    padding: 3px 10px;
+    font-size: 15px;
     white-space: nowrap;
   }
   .status-pending { background: #fff4e5; color: #d68910; }
   .status-shipped { background: #e8f7ee; color: #1e8e4e; }
   .btn-backup { background: #eef3fa; color: #2a6db5; border: 1px solid #c9dcf0; }
   .stock-low { color: #c0392b; font-weight: bold; }
-  .empty-msg { text-align: center; color: #999; padding: 24px 0; font-size: 14px; }
+  .empty-msg { text-align: center; color: #999; padding: 24px 0; font-size: 18px; }
   .badge {
     display: inline-block;
     background: #eef3fa;
     color: #2a6db5;
     border-radius: 4px;
-    padding: 2px 8px;
-    font-size: 13px;
+    padding: 3px 10px;
+    font-size: 17px;
   }
-  .order-item-line { color: #666; font-size: 13px; margin-left: 6px; }
+  .order-item-line { color: #666; font-size: 17px; margin-left: 6px; }
   @media (max-width: 700px) {
-    table { font-size: 12px; }
+    table { font-size: 15px; }
     th, td { padding: 6px 4px; }
+  }
+  /* ===== 深色模式 ===== */
+  body.dark { background: #1a1a2e; color: #e0e0e0; }
+  body.dark h1 { color: #e0e0e0; }
+  body.dark .card { background: #16213e; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  body.dark .card h2 { color: #e0e0e0; border-left-color: #5b8def; }
+  body.dark .tab-btn { background: #16213e; color: #e0e0e0; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  body.dark .tab-btn.active { background: #4a90d9; color: #fff; }
+  body.dark label { color: #aaa; }
+  body.dark input, body.dark select { background: #0f3460; border-color: #1a1a5e; color: #e0e0e0; }
+  body.dark input:focus, body.dark select:focus { outline-color: #5b8def; border-color: #5b8def; }
+  body.dark th { background: #0f3460; color: #e0e0e0; }
+  body.dark td { border-bottom-color: #1a1a5e; }
+  body.dark tr:hover td { background: #1a1a4e; }
+  body.dark .btn-edit { background: #1a3a5c; color: #7ab8f5; }
+  body.dark .btn-del { background: #4a1a1a; color: #f57a7a; }
+  body.dark .btn-plus { background: #1a3a2a; color: #7af5a8; }
+  body.dark .btn-minus { background: #3a2a1a; color: #f5c87a; }
+  body.dark .btn-ship { background: #1a2a4a; color: #7ab8f5; }
+  body.dark .status-pending { background: #3a2a1a; color: #f5c87a; }
+  body.dark .status-shipped { background: #1a3a2a; color: #7af5a8; }
+  body.dark .btn-backup { background: #1a2a4a; color: #7ab8f5; border-color: #2a3a6a; }
+  body.dark .stock-low { color: #f57a7a; }
+  body.dark .empty-msg { color: #888; }
+  body.dark .badge { background: #1a2a4a; color: #7ab8f5; }
+  body.dark .order-item-line { color: #aaa; }
+  body.dark .buyer-note { background: #0f3460; border-color: #1a1a5e; color: #e0e0e0; }
+  body.dark #gdriveLoggedInTop { background: #16213e; border-color: #1a1a5e; }
+  body.dark #gdriveUserEmail { color: #7af5a8; }
+  body.dark #gdriveStatus { color: #aaa; }
+  body.dark #backToTopBtn { background: #4a90d9; }
+  body.dark button.primary { background: #4a90d9; }
+  body.dark button.primary:hover { background: #5b8def; }
+
+  /* ===== 撤銷確認對話框 ===== */
+  .undo-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,.45);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+  }
+  .undo-modal-overlay.show { display: flex; }
+  .undo-modal-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 28px 32px;
+    max-width: 380px;
+    width: 90%;
+    box-shadow: 0 8px 32px rgba(0,0,0,.25);
+    text-align: center;
+  }
+  body.dark .undo-modal-box { background: #16213e; color: #e0e0e0; }
+  .undo-modal-box p {
+    font-size: 17px;
+    margin-bottom: 22px;
+    line-height: 1.5;
+  }
+  .undo-modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .undo-modal-actions button {
+    padding: 10px 28px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .undo-confirm-btn { background: #ff9800; color: #fff; }
+  .undo-confirm-btn:hover { background: #e68900; }
+  .undo-cancel-btn { background: #e0e0e0; color: #333; }
+  .undo-cancel-btn:hover { background: #ccc; }
+  body.dark .undo-cancel-btn { background: #2a2a4a; color: #ccc; }
+  body.dark .undo-cancel-btn:hover { background: #3a3a5a; }
+
+  /* ===== 懸浮「回到頂部」按鈕 ===== */
+  #backToTopBtn {
+    position: fixed;
+    right: 24px;
+    bottom: 32px;
+    z-index: 999;
+    width: 52px;
+    height: 52px;
+    border: none;
+    border-radius: 50%;
+    background: #4a90d9;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity .25s, transform .25s, visibility .25s;
+  }
+  #backToTopBtn.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+  #backToTopBtn:hover { background: #3a7bc0; }
+  @media (max-width: 700px) {
+    #backToTopBtn { right: 16px; bottom: 24px; width: 48px; height: 48px; font-size: 20px; }
   }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div class="container">
-  <h1>🐱 咪醬日韓代購小舖 <button id="undoBtn" onclick="doUndo()" style="font-size:14px;padding:4px 12px;margin-left:12px;background:#ff9800;color:#fff;border:none;border-radius:6px;cursor:pointer;display:none;" title="撤銷上一步操作">↩️ 上一步</button></h1>
+  <h1 style="text-align:center;"><button id="undoBtn" onclick="doUndo()" style="font-size:14px;padding:8px 14px;background:#ff9800;color:#fff;border:none;border-radius:6px;cursor:pointer;" title="撤銷上一步操作">↩️ 上一步</button></h1>
+
+  <!-- Google 登入（左上角懸浮） -->
+  <div id="gdriveTopBar" style="position:absolute;top:16px;left:16px;z-index:100;">
+    <button id="gdriveLoginBtn" onclick="gdriveLogin()" title="登入 Google 帳號" style="background:#4285f4;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" style="flex-shrink:0;"><path fill="#fff" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#fff" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#fff" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#fff" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      登入 Google
+    </button>
+    <div id="gdriveLoggedInTop" style="display:none;align-items:center;gap:8px;background:#fff;border:1px solid #ddd;border-radius:6px;padding:6px 10px;">
+      <span id="gdriveUserEmail" style="font-size:13px;color:#34a853;"></span>
+      <button onclick="gdriveExportToFolder()" title="匯出 .xlsx 到雲端" style="background:#34a853;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;">📤</button>
+      <button onclick="gdriveImportFromDrive()" title="從雲端匯入 .xlsx" style="background:#4285f4;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;">📥</button>
+      <button onclick="gdriveLogout()" title="登出" style="background:#ea4335;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;">✕</button>
+    </div>
+    <span id="gdriveStatus" style="display:block;font-size:12px;color:#666;margin-top:4px;"></span>
+  </div>
+
+  <!-- 深色/淺色模式切換（右上角懸浮） -->
+  <div id="themeToggleBar" style="position:absolute;top:16px;right:16px;z-index:100;">
+    <button id="themeToggleBtn" onclick="toggleTheme()" title="切換深色/淺色模式" style="background:#6c757d;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+      <span id="themeIcon">🌙</span>
+    </button>
+  </div>
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="buyers">👥 買家管理</button>
@@ -165,24 +307,18 @@
       <div class="row">
         <div style="max-width:140px;">
           <label>姓名</label>
-          <input type="text" id="buyerName" placeholder="請輸入買家姓名">
+          <input type="text" id="buyerName">
         </div>
-        <div style="max-width:160px;">
-          <label>電話（選填）</label>
-          <input type="tel" id="buyerPhone" placeholder="可不輸入">
-        </div>
-        <div style="flex:3;min-width:260px;">
-          <label>地址（選填）</label>
-          <input type="text" id="buyerAddress" placeholder="例：oo市○○區○○路○段○號">
+        <div style="display:flex;align-items:flex-end;">
+          <button class="primary" onclick="addBuyer()" style="margin-top:0;width:auto;padding:8px 16px;">＋ 新增買家</button>
         </div>
       </div>
-      <button class="primary" onclick="addBuyer()">＋ 新增買家</button>
     </div>
 
     <div class="card">
       <h2>買家清單</h2>
       <table>
-        <thead><tr><th style="width:40px">#</th><th>姓名</th><th>電話</th><th>地址</th><th style="width:150px">操作</th></tr></thead>
+        <thead><tr><th style="width:40px">#</th><th>姓名</th><th style="width:150px">操作</th></tr></thead>
         <tbody id="buyerTable"></tbody>
       </table>
       <div class="empty-msg" id="buyerEmpty">目前沒有買家資料</div>
@@ -265,7 +401,7 @@
     <div class="card">
       <h2>已出貨訂單（依出貨時間排列）</h2>
       <table>
-        <thead><tr><th style="width:40px">#</th><th>購買日期</th><th>出貨日期</th><th>買家</th><th>電話</th><th>商品明細</th><th style="width:80px">操作</th></tr></thead>
+        <thead><tr><th style="width:40px">#</th><th>購買日期</th><th>出貨日期</th><th>買家</th><th>備註</th><th>商品明細</th><th style="width:80px">操作</th></tr></thead>
         <tbody id="shipTable"></tbody>
       </table>
       <div class="empty-msg" id="shipEmpty">目前沒有已出貨的訂單</div>
@@ -311,27 +447,6 @@
     </div>
 
     <div class="card">
-      <h2>☁️ Google 雲端硬碟</h2>
-      <p style="font-size:14px;color:#65;margin-bottom:8px;">
-        登入Google帳號，管理雲端硬碟檔案匯出還原。
-      </p>
-      <div id="gdriveLoggedOut">
-        <button class="btn-sm" onclick="gdriveLogin()" style="background:#4285f4;color:#fff;padding:10px 20px;font-size:15px;border:none;border-radius:6px;cursor:pointer;">
-          🔐 登入 Google 帳號
-        </button>
-      </div>
-      <div id="gdriveLoggedIn" style="display:none;">
-        <p style="font-size:13px;color:#34a853;margin-bottom:10px;">✅ 已登入：<span id="gdriveUserEmail"></span></p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-          <button class="btn-sm btn-backup" onclick="gdriveExportToFolder()" style="background:#34a853;color:#fff;">📤 匯出 .xlsx 到雲端</button>
-          <button class="btn-sm btn-backup" onclick="gdriveImportFromDrive()">📥 從雲端匯入 .xlsx</button>
-          <button class="btn-sm btn-backup" onclick="gdriveLogout()" style="background:#ea4335;color:#fff;">登出</button>
-        </div>
-        <p id="gdriveStatus" style="font-size:13px;color:#666;min-height:18px;"></p>
-      </div>
-    </div>
-
-    <div class="card">
       <h2>資料統計</h2>
       <table>
         <tbody>
@@ -343,13 +458,22 @@
       </table>
     </div>
 
-    <div class="card">
-      <h2>關於</h2>
-      <p style="font-size:14px;color:#666;">🐱 咪醬日韓代購小舖 v1.0<br>單檔離線工具，資料保存在裝置本地端。</p>
-    </div>
   </div>
 </div>
 
+<!-- 懸浮「回到頂部」按鈕 -->
+<button id="backToTopBtn" title="回到頂部" aria-label="回到頂部">↑</button>
+
+<!-- 撤銷確認對話框 -->
+<div class="undo-modal-overlay" id="undoModalOverlay">
+  <div class="undo-modal-box">
+    <p id="undoModalMsg"></p>
+    <div class="undo-modal-actions">
+      <button class="undo-cancel-btn" onclick="closeUndoModal()">取消</button>
+      <button class="undo-confirm-btn" onclick="confirmUndo()">確定</button>
+    </div>
+  </div>
+</div>
 
 
 <script>
@@ -399,11 +523,17 @@ function pushUndo(label) {
     orders: JSON.parse(JSON.stringify(orders))
   });
   if (undoStack.length > UNDO_MAX) undoStack.shift();
-  document.getElementById('undoBtn').style.display = 'inline-block';
 }
 
 function doUndo() {
   if (undoStack.length === 0) return;
+  const snap = undoStack[undoStack.length - 1];
+  document.getElementById('undoModalMsg').textContent = '確定要撤銷：' + snap.label + '？';
+  document.getElementById('undoModalOverlay').classList.add('show');
+}
+
+function confirmUndo() {
+  if (undoStack.length === 0) { closeUndoModal(); return; }
   const snap = undoStack.pop();
   buyers = snap.buyers;
   products = snap.products;
@@ -412,9 +542,39 @@ function doUndo() {
   store.save('st_products', products);
   store.save('st_orders', orders);
   renderBuyers(); renderProducts(); renderOrders(); renderShipping(); renderStats();
-  if (undoStack.length === 0) document.getElementById('undoBtn').style.display = 'none';
+  closeUndoModal();
   alert('↩️ 已撤銷：' + snap.label);
 }
+
+function closeUndoModal() {
+  document.getElementById('undoModalOverlay').classList.remove('show');
+}
+
+/* ===== 深色/淺色模式 ===== */
+const THEME_KEY = 'st_theme';
+function applyTheme(theme) {
+  if (theme === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('themeIcon').textContent = '☀️';
+    document.getElementById('themeToggleBtn').style.background = '#495057';
+  } else {
+    document.body.classList.remove('dark');
+    document.getElementById('themeIcon').textContent = '🌙';
+    document.getElementById('themeToggleBtn').style.background = '#6c757d';
+  }
+}
+function toggleTheme() {
+  const isDark = document.body.classList.contains('dark');
+  const newTheme = isDark ? 'light' : 'dark';
+  localStorage.setItem(THEME_KEY, newTheme);
+  applyTheme(newTheme);
+}
+/* 初始化主題 */
+(function() {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved) applyTheme(saved);
+  else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) applyTheme('dark');
+})();
 
 /* ===== 分頁切換 ===== */
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -430,34 +590,24 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 /* ===== 買家 ===== */
 function addBuyer() {
   const name    = document.getElementById('buyerName').value.trim();
-  const phone   = document.getElementById('buyerPhone').value.trim();
-  const address = document.getElementById('buyerAddress').value.trim();
   if (!name)  return alert('請輸入買家姓名');
   pushUndo('新增買家「' + name + '」');
-  buyers.push({ id: Date.now(), name, phone, address });
+  buyers.push({ id: Date.now(), name, note: '' });
   store.save('st_buyers', buyers);
   document.getElementById('buyerName').value = '';
-  document.getElementById('buyerPhone').value = '';
-  document.getElementById('buyerAddress').value = '';
   renderBuyers();
 }
 
-/* 編輯買家：姓名、電話、地址（電話與地址留空即清空） */
+/* 編輯買家：姓名、備註 */
 function editBuyer(id) {
   const b = buyers.find(x => x.id === id);
   if (!b) return;
   const name = prompt('修改姓名（目前：' + b.name + '）', b.name);
   if (name === null) return;
   if (!name.trim()) return alert('姓名不可留空');
-  const phone   = prompt('修改電話（目前：' + (b.phone || '未填写') + '，留空代表清空）', b.phone || '');
-  if (phone === null) return;
-  const address = prompt('修改地址（目前：' + (b.address || '未填寫') + '，留空代表清空）', b.address || '');
-  if (address === null) return;
 
   pushUndo('編輯買家「' + b.name + '」');
-  b.name    = name.trim();
-  b.phone   = phone.trim();
-  b.address = address.trim();
+  b.name = name.trim();
 
   store.save('st_buyers', buyers);
   renderBuyers();
@@ -475,11 +625,16 @@ function renderBuyers() {
   const tb = document.getElementById('buyerTable');
   tb.innerHTML = buyers.map((b, i) =>
     `<tr><td>${i+1}</td><td>${esc(b.name)}</td>
-     <td>${b.phone ? esc(b.phone) : '<span style="color:#bbb">—</span>'}</td>
-     <td>${b.address ? esc(b.address) : '<span style="color:#bbb">—</span>'}</td>
      <td style="white-space:nowrap"><button class="btn-sm btn-edit" onclick="editBuyer(${b.id})">編輯</button><button class="btn-sm btn-del" onclick="delBuyer(${b.id})">刪除</button></td></tr>`).join('');
   document.getElementById('buyerEmpty').style.display = buyers.length ? 'none' : 'block';
   renderOrderSelects();
+}
+
+function updateBuyerNote(id, value) {
+  const b = buyers.find(x => x.id === id);
+  if (!b) return;
+  b.note = value;
+  store.save('st_buyers', buyers);
 }
 
 /* ===== 商品 ===== */
@@ -544,7 +699,7 @@ function renderProducts() {
   tb.innerHTML = products.map((p, i) =>
     `<tr><td>${i+1}</td><td>${esc(p.name)}</td>
      <td>$${p.price != null ? p.price : 0}</td>
-     <td class="${p.stock <= 0 ? 'stock-low' : ''}">${p.stock}${p.stock <= 0 ? ' ⚠️缺貨' : ''}</td>
+     <td class="${(p.stock || 0) <= 0 ? 'stock-low' : ''}">${p.stock || 0}${(p.stock || 0) <= 0 ? ' ⚠️缺貨' : ''}</td>
      <td style="white-space:nowrap">
        <button class="btn-sm btn-edit"  onclick="editPrice(${p.id})">編輯單價</button>
        <button class="btn-sm btn-edit"  onclick="editStock(${p.id})">編輯庫存</button>
@@ -577,7 +732,7 @@ function addOrder() {
     id: Date.now(),
     date: formatDate(now),
     buyerName: buyer.name,
-    buyerPhone: buyer.phone,
+    buyerNote: buyer.note || '',
     productName: prod.name,
     qty,
     shipped: false,
@@ -709,7 +864,7 @@ function renderShipping() {
      <td>${esc(o.date)}</td>
      <td><span class="badge">${esc(o.shipDate || '—')}</span></td>
      <td>${esc(o.buyerName)}</td>
-     <td>${esc(o.buyerPhone)}</td>
+     <td>${esc(o.buyerNote)}</td>
      <td>${esc(o.productName)}<span class="order-item-line">× ${o.qty}</span></td>
      <td><button class="btn-sm btn-del" onclick="delShipped(${o.id})">刪除</button></td></tr>`).join('');
   document.getElementById('shipEmpty').style.display = shipped.length ? 'none' : 'block';
@@ -798,7 +953,7 @@ function renderOrderSelects() {
   bs.innerHTML = '<option value="">— 請選擇買家 —</option>' +
     buyers.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
   ps.innerHTML = '<option value="">— 請選擇商品 —</option>' +
-    products.map(p => `<option value="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>${esc(p.name)}（庫存 ${p.stock}）</option>`).join('');
+    products.map(p => `<option value="${p.id}" ${(p.stock || 0) <= 0 ? 'disabled' : ''}>${esc(p.name)}（庫存 ${p.stock || 0}）</option>`).join('');
   bs.value = curB; ps.value = curP;
 }
 function formatDate(d) {
@@ -858,8 +1013,8 @@ function importBackup(input) {
 /* ===== 導出 Excel (CSV，多工作表整合) ===== */
 function buildCsvRows(type) {
   if (type === 'buyers') {
-    const rows = [['姓名', '電話', '地址']];
-    buyers.forEach(b => rows.push([b.name || '', b.phone || '', b.address || '']));
+    const rows = [['姓名', '備註']];
+    buyers.forEach(b => rows.push([b.name || '', b.note || '']));
     return rows;
   }
   if (type === 'products') {
@@ -875,9 +1030,9 @@ function buildCsvRows(type) {
     return rows;
   }
   if (type === 'shipped') {
-    const rows = [['購買日期', '出貨日期', '買家姓名', '電話', '商品名稱', '數量']];
+    const rows = [['購買日期', '出貨日期', '買家姓名', '備註', '商品名稱', '數量']];
     orders.filter(o => o.shipped).forEach(o => {
-      rows.push([o.date || '', o.shipDate || '', o.buyerName || '', o.buyerPhone || '', o.productName || '', o.qty || '']);
+      rows.push([o.date || '', o.shipDate || '', o.buyerName || '', o.buyerNote || '', o.productName || '', o.qty || '']);
     });
     return rows;
   }
@@ -953,7 +1108,7 @@ function importExcelAll(input) {
 
     if (buyerRows) buyerRows.slice(1).forEach((r, i) => {
       if (!String(r[0] || '').trim()) return;
-      newBuyers.push({ id: Date.now() + i, name: String(r[0]).trim(), phone: String(r[1] || '').trim(), address: String(r[2] || '').trim() });
+      newBuyers.push({ id: Date.now() + i, name: String(r[0]).trim(), note: String(r[1] || '').trim() });
     });
 
     if (prodRows) prodRows.slice(1).forEach((r, i) => {
@@ -973,7 +1128,7 @@ function importExcelAll(input) {
         id: Date.now() + Math.random(),
         date: String(r[0] || '').trim(),
         buyerName,
-        buyerPhone: b ? b.phone : '',
+        buyerNote: b ? (b.note || '') : '',
         productName: String(r[2] || '').trim(),
         qty: parseInt(r[3], 10) || 0
       });
@@ -988,7 +1143,7 @@ function importExcelAll(input) {
         date: String(r[0] || '').trim(),
         shipDate: String(r[1] || '').trim(),
         buyerName,
-        buyerPhone: b ? b.phone : String(r[3] || '').trim(),
+        buyerNote: b ? (b.note || '') : String(r[3] || '').trim(),
         productName: String(r[4] || '').trim(),
         qty: parseInt(r[5], 10) || 0
       });
@@ -1058,14 +1213,14 @@ function gdriveSetStatus(msg, color) {
 }
 
 function gdriveShowLoggedIn(email) {
-  document.getElementById('gdriveLoggedOut').style.display = 'none';
-  document.getElementById('gdriveLoggedIn').style.display = 'block';
+  document.getElementById('gdriveLoginBtn').style.display = 'none';
+  document.getElementById('gdriveLoggedInTop').style.display = 'flex';
   document.getElementById('gdriveUserEmail').textContent = email || '';
 }
 
 function gdriveShowLoggedOut() {
-  document.getElementById('gdriveLoggedOut').style.display = 'block';
-  document.getElementById('gdriveLoggedIn').style.display = 'none';
+  document.getElementById('gdriveLoginBtn').style.display = 'flex';
+  document.getElementById('gdriveLoggedInTop').style.display = 'none';
 }
 
 /* 儲存 token 到 localStorage（跨重整、跨分頁保持） */
@@ -1288,14 +1443,14 @@ async function gdriveExportToFolder() {
     const p = n => String(n).padStart(2, '0');
     const ts = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
 
-    const buyerRows = buyers.map((b, i) => ({ '#': i + 1, '姓名': b.name || '', '電話': b.phone || '', '地址': b.address || '' }));
+    const buyerRows = buyers.map((b, i) => ({ '#': i + 1, '姓名': b.name || '', '備註': b.note || '' }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(buyerRows), '買家');
 
     const prodRows = products.map((pr, i) => ({ '#': i + 1, '名稱': pr.name || '', '單價': pr.price || 0, '庫存數量': pr.stock != null ? pr.stock : 0 }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows), '商品');
 
     const orderRows = orders.map((o, i) => ({
-      '#': i + 1, '買家': o.buyerName || '', '電話': o.buyerPhone || '', '商品': o.productName || '',
+      '#': i + 1, '買家': o.buyerName || '', '備註': o.buyerNote || '', '商品': o.productName || '',
       '數量': o.qty || 1, '下單時間': o.date || '', '出貨日期': o.shipDate || '', '狀態': o.shipped ? '已出貨' : '待交貨'
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows), '訂單');
@@ -1356,7 +1511,7 @@ async function gdriveImportFromDrive() {
     if (wb.SheetNames.includes('買家')) {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets['買家']);
       if (rows.length > 0) {
-        buyers = rows.map((r, i) => ({ id: Date.now() + i, name: r['姓名'] || r.name || '', phone: String(r['電話'] || r.phone || ''), address: String(r['地址'] || r.address || '') }));
+        buyers = rows.map((r, i) => ({ id: Date.now() + i, name: r['姓名'] || r.name || '', note: String(r['備註'] || r.note || '') }));
         imported.buyers = buyers.length;
       }
     }
@@ -1372,7 +1527,7 @@ async function gdriveImportFromDrive() {
       if (rows.length > 0) {
         orders = rows.map((r, i) => ({
           id: Date.now() + i + 20000,
-          buyerName: r['買家'] || '', buyerPhone: String(r['電話'] || ''), productName: r['商品'] || '',
+          buyerName: r['買家'] || '', buyerNote: String(r['備註'] || ''), productName: r['商品'] || '',
           qty: Number(r['數量']) || 1, date: r['下單時間'] || '', shipDate: r['出貨日期'] || '',
           shipped: (r['狀態'] === '已出貨')
         }));
@@ -1400,6 +1555,20 @@ if ('serviceWorker' in navigator) {
 
 /* ===== 頁面載入時自動恢復 Google Drive 登入 ===== */
 window.addEventListener('load', () => { gdriveAutoRestore(); });
+
+/* ===== 懸浮「回到頂部」按鈕 ===== */
+(function () {
+  const btn = document.getElementById('backToTopBtn');
+  if (!btn) return;
+  function toggleBackToTop() {
+    if (window.scrollY > 300) btn.classList.add('show');
+    else btn.classList.remove('show');
+  }
+  window.addEventListener('scroll', toggleBackToTop, { passive: true });
+  btn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
 </script>
 </body>
 </html>
